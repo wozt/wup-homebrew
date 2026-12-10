@@ -64,32 +64,26 @@ jobs:
       - name: Installer payload
         run: mkdir -p installer/payload && cd menu && python3 tools/mkinstaller.py ../installer/payload/payload.bin
 
-      - name: devkitPro pacman
+      # pkg.devkitpro.org's Cloudflare blocks GitHub Actions IPs (403 on the package db), so the
+      # installer toolchain is mirrored on this repository's "toolchain" release instead.
+      - name: devkitPro toolchain
         run: |
           set -e
-          sudo mkdir -p /usr/share/keyring/
-          sudo wget -q -U "dkp apt" -O /usr/share/keyring/devkitpro-pub.gpg https://apt.devkitpro.org/devkitpro-pub.gpg
-          echo "deb [signed-by=/usr/share/keyring/devkitpro-pub.gpg] https://apt.devkitpro.org stable main" | sudo tee /etc/apt/sources.list.d/devkitpro.list
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq devkitpro-pacman
-
-      - name: devkitPro packages
-        run: |
-          set -e
-          DKP=$(command -v dkp-pacman || find /opt/devkitpro -name dkp-pacman -type f | head -1)
-          [ -n "$DKP" ] || { echo "dkp-pacman not found"; exit 1; }
-          sudo "$DKP" -S --noconfirm --needed \
-            devkitppc devkitarm tools wut libmocha \
-            sdl2 sdl2_ttf sdl2_gfx freetype harfbuzz libpng bzip2 zlib
+          mkdir -p /opt/devkitpro
+          curl -sL --retry 3 -o /tmp/devkitpro-wiiu.tar.gz \
+            "https://github.com/${{ github.repository }}/releases/download/toolchain/devkitpro-wiiu.tar.gz"
+          sudo tar xzf /tmp/devkitpro-wiiu.tar.gz -C /opt/devkitpro
+          sudo chmod -R a+rX /opt/devkitpro
+          ls /opt/devkitpro/devkitPPC/bin/powerpc-eabi-gcc /opt/devkitpro/wut/share/wut_rules /opt/devkitpro/tools/bin/wuhbtool
 
       - name: Toolchain paths (devkitPro)
         run: |
-          for d in devkitPPC devkitARM tools; do
+          for d in devkitPPC tools portlibs/wiiu portlibs/ppc; do
             [ -d "/opt/devkitpro/$d/bin" ] && echo "/opt/devkitpro/$d/bin" >> "$GITHUB_PATH"
           done
 
       - name: Installer (.wuhb, .rpx, .elf)
-        run: make -C installer DEVKITPRO=/opt/devkitpro -j"$(nproc)"
+        run: make -C installer DEVKITPRO=/opt/devkitpro DEVKITPPC=/opt/devkitpro/devkitPPC -j"$(nproc)"
 
       - name: Update archive
         run: cd menu && python3 tools/mkrelease.py
