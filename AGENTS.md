@@ -4,8 +4,8 @@
 
 Homebrew pour le Wii U GamePad (WUP-010), ARM926EJ-S, 4 Mio de RAM. Trois briques :
 - `libwup/` : SDK runtime des apps `.wup` (POSIX, littlefs, sockets lwIP, threads).
-- `wup-menu/` : le Homebrew Menu (une app libwup + hook firmware + loader).
-- `wup-emu/` : émulateur du GamePad pour tester sans matériel.
+- `menu/` : le Homebrew Menu (`app/` = l'app, `boot/` = hook firmware, `stream/` = le Streamer officiel, `tools/` = scripts).
+- `emulator/` : émulateur du GamePad pour tester sans matériel.
 
 Mission en cours : **netfs** — un VFS dans libwup exposant un dossier réseau sous `/net/` via un serveur TCP maison (pas SMB/NFS). Voir `docs/netfs-suivi.md` pour l'avancement.
 
@@ -29,7 +29,7 @@ python3 tools/wupbuild.py examples/hello          # -> build/apps/hello.wup
 python3 tools/wupbuild.py <appdir>                # app avec app.cfg (l'app.cfg est lu seulement si c'est le SEUL argument)
 ```
 
-Menu : `cd ../wup-menu && python3 ../libwup/tools/wupbuild.py menu`
+Menu : `cd menu && python3 ../libwup/tools/wupbuild.py app` (le Streamer : `wupbuild.py stream`)
 
 Tests netfs : `cd tools/netfs-server && python3 test_server.py && python3 test_client_proto.py` (12 tests, sans GamePad).
 
@@ -44,13 +44,13 @@ Tests netfs : `cd tools/netfs-server && python3 test_server.py && python3 test_c
 
 - Branche dédiée `feature/netfs`, commits par étape, descriptifs. Ne rien pousser sur `ravensclawx/wup-homebrew`.
 
-## Installateur WUHB (wup-menu-installer)
+## Installateur WUHB (installer/)
 
 Pas de Docker sur ce poste : le devkitPro complet (image docker exportée) est dans `devkitpro/` (gitignoré).
 
 ```sh
-cd wup-menu && python3 tools/mkinstaller.py ../wup-menu-installer/payload/payload.bin
-cd ../wup-menu-installer && make DEVKITPRO=$PWD/../devkitpro
+cd menu && python3 tools/mkinstaller.py ../installer/payload/payload.bin
+cd ../installer && make DEVKITPRO=$PWD/../devkitpro
 # -> homebrew_menu_installer.wuhb
 ```
 

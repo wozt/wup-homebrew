@@ -2,7 +2,7 @@
 
 The SDK for **Wii U GamePad** (WUP-010) homebrew: the runtime every app is built on, an app format (`.wup`) and
 the tools that build, send and debug apps. Apps run on the [wup-homebrew kernel](../kernel), started from the
-Homebrew Menu ([wup-menu](../wup-menu)), each with one flat block of about 1.8 MB.
+Homebrew Menu ([menu](../menu)), each with one flat block of about 1.8 MB.
 
 Apps are plain C against familiar APIs, on standard, maintained open-source libraries:
 
@@ -12,7 +12,7 @@ Apps are plain C against familiar APIs, on standard, maintained open-source libr
 | GUI | `<lvgl.h>` | [LVGL](https://lvgl.io) 9 |
 | Threads | `<pthread.h>`, `<semaphore.h>` | the wup-homebrew kernel's tasks and semaphores |
 | Network | `<sys/socket.h>`, `<netdb.h>`, `<poll.h>` | [lwIP](https://savannah.nongnu.org/projects/lwip/)'s sockets |
-| The pad | `wup.h`: screen (double buffered), buttons, sticks, touch, 48 kHz audio, rumble, brightness, microphone, camera, NFC (amiibo and other NFC-A tags) | the kernel's drivers (`include/wupk.h`) |
+| The pad | `wup.h`: screen (double buffered), buttons, sticks, touch, 48 kHz audio, rumble, brightness, microphone, camera, NFC (amiibo and other NFC-A tags), IR (TV remote codes sent and learned, IrDA), the sensor bar | the kernel's drivers (`include/wupk.h`) |
 | The menu's look | `wup_kit.h` (`kit = yes`): bars, rows, alerts, the on-screen keyboard (`kit_ask_text`) | LVGL |
 
 Only the hardware glue is written here (the drivers are the kernel's) and the host tools.
@@ -33,7 +33,7 @@ Only the hardware glue is written here (the drivers are the kernel's) and the ho
 
 ## Quick start
 
-Needs LLVM (`clang`, `ld.lld`), Python 3 with Pillow, meson and ninja. macOS: `brew install llvm lld meson ninja`.
+Needs LLVM (`clang`, `ld.lld`), Python 3 with Pillow, meson and ninja.
 
 ```
 python3 tools/wupbuild.py examples/hello             # -> build/apps/hello_world.wup (the first build makes the C library and LVGL)
@@ -61,8 +61,8 @@ An app in its own folder builds the same way, its `.wup` going to `build/apps` w
 - No Nintendo code or firmware is included.
 - Third-party code is fetched, not kept in git, each under its own licence (`tools/deps.py`). Included with
   their licences: the Inter fonts (SIL OFL 1.1) and Hello World's icon (Twemoji, CC-BY 4.0).
-- Related: [kernel](../kernel), [wup-menu](../wup-menu) (the early hook and the Homebrew Menu),
-  [wup-emu](../wup-emu) (the GamePad emulator).
+- Related: [kernel](../kernel), [menu](../menu) (the early hook and the Homebrew Menu),
+  [wup-emu](../emulator) (the GamePad emulator).
 
 ## Licence
 

@@ -20,3 +20,7 @@ CLAUDE.md
 /share-test/
 # a pad's UIC EEPROM dump is device data, not source
 uic_eeprom.bin
+# the pre-v2.10.1 directory names, kept locally after the upstream rename
+/wup-menu/
+/wup-emu/
+/wup-menu-installer/

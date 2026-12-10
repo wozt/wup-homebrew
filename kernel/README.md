@@ -1,6 +1,6 @@
 # The wup-homebrew kernel
 
-What runs the GamePad under wup-homebrew. The early hook ([wup-menu/boot/early.c](../wup-menu/boot/early.c)) loads it
+What runs the GamePad under wup-homebrew. The early hook ([menu/boot/early.c](../menu/boot/early.c)) loads it
 from flash and starts it before any of Nintendo's firmware has run; from then on everything on the pad's CPU is ours.
 
 ```

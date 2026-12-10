@@ -16,7 +16,7 @@
 typedef uint32_t u32; typedef uint8_t u8;
 #include "wupk.h"                                  /* (the flash: the kernel's) */
 
-static struct { u32 lo, hi; } ext[1];              /* where the filesystem is: place() (tools: wup-menu/tools/fsimage.c) */
+static struct { u32 lo, hi; } ext[1];              /* where the filesystem is: place() (tools: menu/tools/fsimage.c) */
 #define NEXT (int)(sizeof ext / sizeof ext[0])
 static u32 block_addr(lfs_block_t b) {
     for (int i = 0; i < NEXT; i++) { u32 n = (ext[i].hi - ext[i].lo) >> 12; if (b < n) return ext[i].lo + (b << 12); b -= n; }
@@ -317,7 +317,7 @@ int fs_stream_open(const char *path) {
 int fs_stream_write(const void *src, u32 len) {
     if (!sf_open) return -1;
     lfs_ssize_t n = lfs_file_write(&fs_lfs, &sf, src, len);
-    return n == (lfs_ssize_t)len ? 0 : -1;
+    return n == (lfs_ssize_t)len ? 0 : n < 0 ? (int)n : -1;   /* (littlefs's error, or -1: written short) */
 }
 int fs_stream_close(void) {
     if (!sf_open) return -1;

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """BearSSL for the pad (TLS for libwup's HTTPS client, src/https.c): built once into build/bearssl/libbearssl.a, Thumb
-for size; the linker keeps only what an app uses. No operating system: time and randomness come from libwup.
+for size, but for the maths (big numbers, RSA, elliptic curves, hashes, ciphers: ARM, -O2, FAST): a secure connection's
+setup took seconds in Thumb, and the server could give up waiting; the linker keeps only what an app uses. No operating system: time and randomness come from libwup.
 Also brssl, BearSSL's command line tool, for this computer (tools/mkroots.py uses it).
 
     python3 tools/bearssl.py        build (or check)"""
@@ -16,6 +17,9 @@ DEFS = ['-DBR_USE_URANDOM=0', '-DBR_USE_GETENTROPY=0', '-DBR_RDRAND=0', '-DBR_US
         '-DBR_USE_WIN32_RAND=0', '-DBR_ARMEL_CORTEXM_GCC=0', '-DBR_64=0']
 
 
+FAST = ('int', 'rsa', 'ec', 'hash', 'symcipher', 'mac', 'aead')    # (src/ folders built as ARM: where the time goes)
+
+
 def flags():
     """for code that includes <bearssl.h>"""
     return ['-I', os.path.join(DIR, 'inc')]
@@ -24,7 +28,7 @@ def flags():
 def ensure():
     deps.fetch('bearssl'); sdk.ensure()
     srcs = sorted(os.path.join(d, f) for d, _, fs in os.walk(os.path.join(DIR, 'src')) for f in fs if f.endswith('.c'))
-    h = hashlib.sha256((deps.DEPS['bearssl'][2] + sdk.STAMP + ' '.join(DEFS) + 'r1').encode()).hexdigest()
+    h = hashlib.sha256((deps.DEPS['bearssl'][2] + sdk.STAMP + ' '.join(DEFS) + 'r2').encode()).hexdigest()
     stamp = os.path.join(OUT, 'stamp')
     if os.path.exists(LIB) and os.path.exists(stamp) and open(stamp).read() == h: return
     print('building BearSSL for the pad (once)', flush=True)
@@ -33,7 +37,8 @@ def ensure():
 
     def cc(s):
         o = os.path.join(odir, os.path.relpath(s, DIR).replace(os.sep, '_') + '.o')
-        r = subprocess.run([paths.tool('clang')] + sdk.flags('thumb') + ['-Os', '-isystem', res + '/include', '-ffunction-sections',
+        fast = os.path.relpath(s, os.path.join(DIR, 'src')).split(os.sep)[0] in FAST
+        r = subprocess.run([paths.tool('clang')] + sdk.flags('arm' if fast else 'thumb') + ['-O2' if fast else '-Os', '-isystem', res + '/include', '-ffunction-sections',
                             '-fdata-sections', '-fno-common', '-w', '-ffile-prefix-map=%s=.' % paths.ROOT, '-I', os.path.join(DIR, 'inc'),
                             '-I', os.path.join(DIR, 'src')] + DEFS + ['-c', s, '-o', o], capture_output=True, text=True)
         if r.returncode: sys.exit('BearSSL: %s failed:\n%s' % (s, r.stderr[-3000:]))

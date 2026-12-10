@@ -35,7 +35,8 @@ static void cache_clean(const void *p, u32 n);
 /* fade in once the app's first frame is on screen (or after 0.3 s, whatever it shows) */
 static int fade_pending; static u32 fade_t0, fade_wait = 300000;
 void wup_screen_hold(void) { fade_wait = 3000000; }
-static int fade_instant;
+static int fade_instant, fade_own;
+void wup_screen_own(void) { fade_own = 1; fade_pending = 0; gfx_present_hook = 0; gfx_brightness(0); }
 void wup_screen_instant(void) { fade_instant = 1; }  /* (the menu: it appears at once, no fade-in) */
 static void fade_in_now(void) { if (fade_pending) { fade_pending = 0; if (fade_instant) gfx_brightness(256); else gfx_fade(0, 256); } }
 
@@ -82,7 +83,7 @@ static void app_main(void) {
     wup__kernel_exit();                                /* the app's threads joined, semaphores given back */
     hw_reset();                                        /* the motor and the microphone off, the menu's brightness */
     gfx_present_hook = 0;
-    if (!fade_pending) gfx_fade(256, 0);               /* fade out (unless it never faded in) */
+    if (!fade_pending && !fade_own) gfx_fade(256, 0);               /* fade out (unless it never faded in) */
     if (screen_on) gfx_end();
     if (lcd8_saved) {                                  /* the 8-bit screen: cleared, the RGB565 layer back for the next app */
         u8 *f = (u8 *)LCD(0x74); u32 n = LCD(0x70) * GFX_H;
@@ -107,13 +108,11 @@ __attribute__((section(".text.entry"), target("arm"), noinline)) int _wup_entry(
 #include "wupfmt.h"
 static char exec_arg[192];
 static wup_hdr_t exec_hdr;
+static const u8 *exec_mem;
 static int exec_pre;                                  /* the image is already at WUP_HANDOFF_STAGE: stage_exec only names it */
-int wup_exec(const char *path, const char *arg) {
-    wup_hdr_t *h = &exec_hdr;
-    memset(h, 0, sizeof *h);
-    int n = fs_read(path, 0, h, sizeof *h);
+static int exec_check(const wup_hdr_t *h, int n, const char *path, const char *arg) {
     if (n < WUP_HDR_V1 || h->magic != WUP_MAGIC || !h->code_size || h->code_size > WUP_STAGE_MAX) return -1;
-    if (h->hdr_size < WUP_HDR_V3) h->code_raw = h->flags = 0;
+    if (h->hdr_size < WUP_HDR_V3) exec_hdr.code_raw = exec_hdr.flags = 0;
     if (h->code_raw > WUP_HANDOFF_WORK_MAX) return -2;
     if (!(h->flags & WUP_FLAG_KERNEL)) return -3;       /* a v1 app (built for Nintendo's firmware): not runnable */
     strncpy(exec_path, path, sizeof exec_path - 1);
@@ -128,24 +127,39 @@ int wup_exec_staged(const char *path, uint32_t size, uint32_t raw) {
     exec_hdr.code_size = size; exec_hdr.code_raw = raw;
     strncpy(exec_path, path, sizeof exec_path - 1);
     exec_arg[0] = 0;
-    exec_pre = 1;
+    exec_mem = 0; exec_pre = 1;
     return 0;
+}
+int wup_exec(const char *path, const char *arg) {
+    wup_hdr_t *h = &exec_hdr;
+    memset(h, 0, sizeof *h);
+    exec_mem = 0;
+    return exec_check(h, fs_read(path, 0, h, sizeof *h), path, arg);
+}
+int wup_exec_mem(const void *wup, uint32_t size, const char *arg) {
+    memset(&exec_hdr, 0, sizeof exec_hdr);
+    if (size < sizeof exec_hdr) return -1;
+    memcpy(&exec_hdr, wup, sizeof exec_hdr);
+    if (exec_hdr.code_off > size || exec_hdr.code_size > size - exec_hdr.code_off) return -1;
+    exec_mem = wup;
+    return exec_check(&exec_hdr, (int)sizeof exec_hdr, "(memory)", arg);
 }
 static int stage_exec(void) {
     volatile wup_handoff_t *pb = WUP_HANDOFF;
     u8 *dst = (u8 *)WUP_HANDOFF_STAGE;
-    if (exec_pre) {                                    /* already there: name it for the app, keep the stage as is */
+    if (exec_pre) {                                    /* already there (a /net stream): name it for the app, keep the stage as is */
         cache_clean(dst, exec_hdr.code_size);
         pb->stage_size = exec_hdr.code_size; pb->stage_raw = exec_hdr.code_raw;
         for (int i = 0; i < 64; i++) pb->app_path[i] = i < 63 ? exec_path[i] : 0;
         for (int i = 0; i < 192; i++) pb->arg[i] = i < 191 ? exec_arg[i] : 0;
         return 0;
     }
-    if (fs_read(exec_path, exec_hdr.code_off, dst, exec_hdr.code_size) != (int)exec_hdr.code_size) return -1;
+    if (exec_mem) memcpy(dst, exec_mem + exec_hdr.code_off, exec_hdr.code_size);
+    else if (fs_read(exec_path, exec_hdr.code_off, dst, exec_hdr.code_size) != (int)exec_hdr.code_size) return -1;
     if (crc32(dst, exec_hdr.code_size) != exec_hdr.code_crc) return -2;
     cache_clean(dst, exec_hdr.code_size);
     pb->stage_size = exec_hdr.code_size; pb->stage_raw = exec_hdr.code_raw;
-    for (int i = 0; i < 64; i++) pb->app_path[i] = i < 63 ? exec_path[i] : 0;
+    for (int i = 0; i < 64; i++) pb->app_path[i] = i < 63 && !exec_mem ? exec_path[i] : 0;
     for (int i = 0; i < 192; i++) pb->arg[i] = i < 191 ? exec_arg[i] : 0;
     return 0;
 }
@@ -274,7 +288,7 @@ static void hw_reset(void) {
     if (light_set) { hw_backlight(wup_backlight_level()); light_set = 0; }
 }
 /* touch: up to 10 samples in the report (+36, 4 bytes each: x, y with bit 15 = valid, 12-bit values);
-   raw x 107..3980 left to right, y 3895..155 top to bottom (measured on the pad, wup-menu: menu/main.c) */
+   raw x 107..3980 left to right, y 3895..155 top to bottom (measured on the pad, menu: menu/main.c) */
 int wup_touch(int *x, int *y) {
     int n = 0, sx = 0, sy = 0;
     for (int i = 0; i < 10; i++) {

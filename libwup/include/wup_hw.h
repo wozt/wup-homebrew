@@ -18,6 +18,10 @@ void hw_home_led(int percent);           /* the HOME button's light, 0..100 (0 o
 /* the rumble motor */
 void hw_rumble(int on);
 
+/* the sensor bar: the IR lights along the top, which Wii Remotes point at (off again when the app ends; nothing on a
+   kernel before 2.5) */
+void hw_sensorbar(int on);
+
 /* the microphone: 16-bit mono, 48 kHz; read at least every 20 ms */
 void hw_mic(int on);
 int hw_mic_read(int16_t *out, int max);  /* samples recorded since the last read (up to max) */

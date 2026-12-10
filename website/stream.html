@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stream to the Wii U GamePad</title>
+<meta name="description" content="Use the Wii U GamePad as the screen and controller for Cemu, melonDS, Azahar and other apps on your computer.">
+<meta property="og:title" content="Stream to the Wii U GamePad"><meta property="og:description" content="Use the Wii U GamePad as the screen and controller for Cemu, melonDS, Azahar and other apps on your computer."><meta property="og:image" content="https://ravensclawx.github.io/wup-homebrew/img/remote-light.png">
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header><div class="wrap"><a class="name" href="index.html"><img src="logo.svg" alt="">Homebrew Menu</a><nav aria-label="Pages"><a href="index.html">Home</a><a href="install.html">Install</a><a href="apps.html">Apps</a><a href="stream.html" aria-current=page>Stream</a><a href="help.html">Help</a><a href="developers.html">Developers</a></nav></div></header>
+<main class="wrap doc" id="main"><h1>Stream</h1><p>Use the GamePad as the screen and controller for apps on your computer, over Wi-Fi. It's built into Homebrew Menu, so there's nothing to install on the GamePad.</p>
+<picture><source srcset="img/stream-dark.png" media="(prefers-color-scheme:dark)"><img class="screen" src="img/stream-light.png" width="854" height="480" alt="Stream, ready to connect" loading=lazy></picture>
+<ol class="steps" style="margin-top:28px"><li><div><h3>On the GamePad</h3><p>Press <span class="k">−</span> on the home screen.</p></div></li><li><div><h3>On your computer</h3><p>Open a Stream app on the same network and start a game. The GamePad connects by itself. If Windows asks about networks, choose <b>Allow</b>.</p></div></li><li><div><h3>Play</h3><p>Press <span class="k">HOME</span> to go back to Homebrew Menu.</p></div></li></ol>
+<div class="app"><h2>Cemu</h2><p>Wii U games, with the real GamePad: screen, sound, buttons, touch, motion, rumble, microphone, camera and amiibo.</p><p>When the GamePad connects, it becomes player 1 if nothing else is set up. Otherwise add it in Input settings as <b>WiiUGamePad</b>. Turn it around in all directions for a few seconds the first time to calibrate motion.</p><div class="row"><a class="button" href="https://github.com/ravensclawx/cemu-gamepad/releases/latest">Download Cemu</a></div></div>
+<div class="app"><h2>melonDS</h2><p>DS games, with the bottom screen on the GamePad: touch, buttons, sound and microphone.</p><p>Choose one screen or both under Config, then GamePad settings. Use the software renderer.</p><div class="row"><a class="button" href="https://github.com/ravensclawx/melonds-gamepad/releases/latest">Download melonDS</a></div></div>
+<div class="app"><h2>Azahar</h2><p>3DS games, with the bottom screen on the GamePad: touch, buttons, sticks, motion, sound, microphone, camera and amiibo.</p><p>Set it up under Emulation, then Configure, Controls, GamePad.</p><p class="small">On Linux it needs a recent system, such as Ubuntu 24.04. It does not start on Ubuntu 22.04.</p><div class="row"><a class="button" href="https://github.com/ravensclawx/azahar-gamepad/releases/latest">Download Azahar</a></div></div>
+<div class="app"><h2>Your own app</h2><p>Any program on your computer can use Stream. <a href="developers.html#stream">See Developers</a>.</p></div>
+<p style="margin-top:36px" class="small">These are our own versions, for Windows and Linux. They aren't made by the Cemu, melonDS or Azahar teams, so report GamePad problems to us. Use games you own.</p></main>
+<footer><div class="wrap"><a href="https://github.com/ravensclawx/wup-homebrew">wup-homebrew on GitHub</a><p>Free software, GPL-3.0-or-later. Unofficial: not made or endorsed by Nintendo. Wii U is a trademark of Nintendo.</p></div></footer>
+<script src="app.js"></script>
+</body>
+</html>

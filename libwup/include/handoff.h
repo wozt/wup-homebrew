@@ -20,9 +20,11 @@ enum {
     WUP_HO_NET_INFO = 8,                        /* net_* below hold the menu's live connection (libwup's networking) */
     WUP_HO_UPD_CHECKED = 16,                    /* the menu looked for updates this power-on ... */
     WUP_HO_UPD_MENU = 32,                       /* ... and a newer wup-homebrew is out (not yet seen in Software Update) */
+    WUP_HO_STREAMER = 128,                      /* the Streamer ended and the menu opens on its screen (set by it) */
     WUP_HO_UPD_APPS = 64,                       /* ... and an installed app has an update (not yet seen in the App Store) */
 };
-enum { WUP_UI_SET = 1, WUP_UI_DARK = 2, WUP_UI_QUIET = 4, WUP_UI_24H = 8 };   /* ui: set by the menu; dark appearance; no sound effects; 24-hour clock */
+enum { WUP_UI_SET = 1, WUP_UI_DARK = 2, WUP_UI_QUIET = 4, WUP_UI_24H = 8, WUP_UI_AMPM = 16 };   /* ui: set by the menu; dark appearance; no sound
+                                                                       effects; 24-hour clock; AM/PM after a 12-hour time */
 typedef struct {
     uint32_t magic, version;                /* WUP_HANDOFF_MAGIC, 2 */
     uint32_t flags, code_size;              /* WUP_HO_*; size of the app image at WUP_APP_BASE */

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Develop for Homebrew Menu</title>
+<meta name="description" content="Write apps for the Wii U GamePad in C with libwup.">
+<meta property="og:title" content="Develop for Homebrew Menu"><meta property="og:description" content="Write apps for the Wii U GamePad in C with libwup."><meta property="og:image" content="https://ravensclawx.github.io/wup-homebrew/img/remote-light.png">
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header><div class="wrap"><a class="name" href="index.html"><img src="logo.svg" alt="">Homebrew Menu</a><nav aria-label="Pages"><a href="index.html">Home</a><a href="install.html">Install</a><a href="apps.html">Apps</a><a href="stream.html">Stream</a><a href="help.html">Help</a><a href="developers.html" aria-current=page>Developers</a></nav></div></header>
+<main class="wrap doc" id="main"><h1>Developers</h1><p>Write apps in C with libwup, the SDK. An app gets about 1.8 MB of memory and the whole GamePad: 854 × 480 screen, touch, buttons, sound, microphone, camera, Wi-Fi, NFC and infrared.</p>
+<h2>Your first app</h2><p>You need LLVM (<code>clang</code> and <code>ld.lld</code>) and Python 3 with Pillow, meson and ninja.</p><pre><code>git clone https://github.com/ravensclawx/wup-homebrew
+cd wup-homebrew/libwup
+python3 tools/wupbuild.py examples/hello</code></pre><p>Press <span class="k">Y</span> in Homebrew Menu to open the Netloader, then send the app:</p><pre><code>python3 tools/wuplink.py build/apps/hello_world.wup</code></pre><p>Its <code>printf</code> lines come back with <code>python3 tools/wuplog.py</code>.</p>
+<h2>What you can use</h2><ul class="list"><li><b>Screen and UI</b><span>Plain drawing, or LVGL. <code>kit = yes</code> gives your app the menu's look.</span></li><li><b>Files and threads</b><span>The C library, pthreads, and files on the GamePad.</span></li><li><b>Network</b><span>BSD sockets and HTTPS, over the menu's Wi-Fi connection.</span></li><li><b>NFC and infrared</b><span>Read and write tags, send and learn TV remote codes, IrDA.</span></li></ul>
+<h2 id="stream">Apps on a computer</h2><p>With <a href="https://github.com/ravensclawx/wup-homebrew/tree/main/libwupstream">libwupstream</a>, a program on Windows or Linux uses a GamePad that's on its Stream screen.</p><pre><code>wupstream *pad = wupstream_open(NULL, 30000, "My App");
+wupstream_input_t in;
+while (wupstream_input(pad, &amp;in) == 0) {
+    wupstream_frame(pad, pixels, 854 * 4, WUPSTREAM_RGBA);
+    wupstream_audio(pad, samples, n);
+}
+wupstream_close(pad);</code></pre><p>Microphone, camera, NFC, infrared, rumble, the sensor bar and the HOME light are a call or two more. It's GPL, so programs that use it need a compatible license.</p>
+<h2>Publish it</h2><p>Open a pull request on <a href="https://github.com/ravensclawx/wup-homebrew-apps">wup-homebrew-apps</a>, or host your own repository that people add in the App Store. <code>menu/tools/mkrepo.py</code> makes one.</p>
+<h2>Read more</h2><ul class="list"><li><b><a href="https://github.com/ravensclawx/wup-homebrew/blob/main/libwup/docs/apps.md">Writing apps</a></b><span>Every app setting and API.</span></li><li><b><a href="https://github.com/ravensclawx/wup-homebrew/blob/main/CONTRIBUTING.md">Contributing</a></b><span>Where things are, and how to test on an emulator and a GamePad.</span></li><li><b><a href="https://github.com/ravensclawx/wup-homebrew/tree/main/libwup/examples">Examples</a></b><span>Hello World and an NFC reader.</span></li></ul></main>
+<footer><div class="wrap"><a href="https://github.com/ravensclawx/wup-homebrew">wup-homebrew on GitHub</a><p>Free software, GPL-3.0-or-later. Unofficial: not made or endorsed by Nintendo. Wii U is a trademark of Nintendo.</p></div></footer>
+<script src="app.js"></script>
+</body>
+</html>

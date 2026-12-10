@@ -44,6 +44,7 @@ int main(void);
    to open (its wup_arg()), or NULL. The app after that one is the menu again. */
 int wup_exec(const char *wup_path, const char *arg);
 int wup_exec_staged(const char *wup_path, uint32_t size, uint32_t raw);   /* the image is already at WUP_HANDOFF_STAGE (e.g. streamed from /net) */
+int wup_exec_mem(const void *wup, uint32_t size, const char *arg);   /* the same, from a .wup in memory (it must stay there until main returns) */
 const wup_handoff_t *wup_handoff(void);                     /* the menu's hand-off (app path, argument) */
 /* Where the app lives, like argv[0] on the Switch: "/apps/game_boy/game_boy.wup". Keep the app's data
    in its folder (wup_app_dir: "/apps/game_boy"), so deleting the folder removes everything. */
@@ -99,7 +100,8 @@ void wup_audio_close(void);
 /* the app fades in with its first presented frame, or after 0.3 s whatever is on screen; wup_screen_hold()
    waits up to 3 s for that first frame (an app preparing a complete first screen) */
 void wup_screen_hold(void);
-void wup_screen_instant(void);                     /* the first frame appears at once instead of fading in (the menu) */
+void wup_screen_instant(void);
+void wup_screen_own(void);                           /* the app fades by itself (gfx_brightness): dark now, and left dark at its end */                     /* the first frame appears at once instead of fading in (the menu) */
 
 /* the rumble motor, the screen's brightness and the microphone (all put back when main() returns) */
 void wup_rumble(int on);                             /* the motor on / off (it is one speed) */
@@ -128,7 +130,7 @@ int wup_camera_open(void);                           /* 0, or < 0; its frame buf
 int wup_camera_draw(int x, int y, int mirror);       /* the newest picture into the screen (gfx_fb) at x, y; mirror: left
                                                         and right swapped. 1: a new one, 0: none new, < 0: off or outside */
 void wup_camera_close(void);
-/* the camera through the hardware H.264 encoder, while video is open (WUP Stream's camera): about 59 frames a second
+/* the camera through the hardware H.264 encoder, while video is open (Stream's camera): about 59 frames a second
    of bare slice data, the first after every start a keyframe, every later one needing all before it (a receiver that
    loses one asks for wup_camera_encode_restart). Frames come ~0.2 s after opening */
 int wup_camera_encode_open(void);
@@ -165,6 +167,23 @@ int wup_nfc_t2_pages(void);                          /* the tag's pages from GET
                                                         135, NTAG216 231; < 0 unknown */
 int wup_nfc_t2_read(int page, int count, void *out); /* count pages from page into out (count * 4 bytes): 0, or < 0 */
 int wup_nfc_t2_write(int page, const void *data4);   /* one page: 0, or < 0 (-5: the tag said no) */
+
+/* IR (kernel 2.5 and later; -1 before): the IR port on the top edge, its light and its sensor. Off again when the app
+   ends. TV remote codes are on/off durations in microseconds, starting and ending with on (a burst of the carrier);
+   wup_ir_learn records them from a remote pointed at the top edge (within ~30 cm), wup_ir_send plays them back. The
+   sensor bar (the lights above the screen, for Wii Remotes) is hw_sensorbar in wup_hw.h. */
+int wup_ir_send(uint32_t carrier_hz, const uint32_t *us, int n);   /* 0, or < 0 (-2 IrDA is open, -3 too long: ~3 s) */
+int wup_ir_learn(uint32_t *us, int max, int ms);     /* waits up to ms for a remote's press: how many durations (odd),
+                                                        0 none came, < 0 an error. Send back at 38 kHz (most remotes) */
+int wup_ir_send_nec(uint16_t address, uint8_t command);           /* NEC (LG, many others); address > 0xFF: extended */
+int wup_ir_send_samsung(uint8_t address, uint8_t command);        /* Samsung TVs: power 0x07, 0x02 */
+int wup_ir_send_sony(int bits, uint16_t device, uint8_t command, uint8_t extended);   /* Sony SIRC: 12, 15 or 20 bits */
+int wup_ir_send_rc5(uint8_t address, uint8_t command, int toggle);   /* Philips RC-5 (flip toggle for each new press) */
+/* IrDA: bytes both ways with another IrDA device (another GamePad on wup-homebrew), up to ~1 m, one way at a time */
+int wup_irda_open(uint32_t bitrate);                 /* 9600, 19200, 38400, 57600, 115200 (others: the nearest): 0 */
+int wup_irda_write(const void *p, int n);            /* n, or < 0 */
+int wup_irda_read(void *p, int max, int ms);         /* waits up to ms: bytes received, or < 0 (not open) */
+void wup_irda_close(void);
 
 /* time */
 /* the date and time: known once the menu has had them from the network (each time it joins Wi-Fi); then time(),

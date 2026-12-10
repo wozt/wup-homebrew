@@ -1,5 +1,5 @@
 @ The kernel's entry (linked at 0x10000), two ways in, MMU and caches off either way:
-@  - the early hook (wup-menu/boot/early.c: A or Autoboot at power-on) copies the kernel's slot here before any of
+@  - the early hook (menu/boot/early.c: A or Autoboot at power-on) copies the kernel's slot here before any of
 @    Nintendo's firmware runs, and jumps with r0 = HOOK_ARG;
 @  - UART boot: the boot ROM's loader puts a 64 KB preamble (a branch here, then zeros, maybe an install request at
 @    0x100: tools/uartboot.py) and this image in RAM from 0 and resets into 0.

@@ -1,5 +1,5 @@
-# The wup-homebrew kernel: build/kernel.bin, started by the loader (wup-menu boot/loader.c) in place of Nintendo's
-# firmware. Put it on a pad with wup-menu's tools (mkflash.py --system / gamepad_flash.py install-cfw --system).
+# The wup-homebrew kernel: build/kernel.bin, started by the loader (menu boot/loader.c) in place of Nintendo's
+# firmware. Put it on a pad with menu's tools (mkflash.py --system / gamepad_flash.py install-cfw --system).
 LLVM    ?= $(firstword $(wildcard /opt/homebrew/opt/llvm/bin /usr/local/opt/llvm/bin /usr/lib/llvm-18/bin) /usr/bin)
 LLD     ?= $(firstword $(wildcard /opt/homebrew/opt/lld/bin/ld.lld $(LLVM)/ld.lld) ld.lld)
 CC_PAD   = $(LLVM)/clang

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Help with Homebrew Menu</title>
+<meta name="description" content="Wi-Fi, regions and common problems with Homebrew Menu on the Wii U GamePad.">
+<meta property="og:title" content="Help with Homebrew Menu"><meta property="og:description" content="Wi-Fi, regions and common problems with Homebrew Menu on the Wii U GamePad."><meta property="og:image" content="https://ravensclawx.github.io/wup-homebrew/img/remote-light.png">
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header><div class="wrap"><a class="name" href="index.html"><img src="logo.svg" alt="">Homebrew Menu</a><nav aria-label="Pages"><a href="index.html">Home</a><a href="install.html">Install</a><a href="apps.html">Apps</a><a href="stream.html">Stream</a><a href="help.html" aria-current=page>Help</a><a href="developers.html">Developers</a></nav></div></header>
+<main class="wrap doc" id="main"><h1>Help</h1><h2>Wi-Fi</h2><ul class="list"><li><b>Band</b><span>The GamePad joins 5 GHz networks only.</span></li><li><b>Security</b><span>WPA2, mixed WPA2/WPA3, or open. Not WPA3 only, WEP, WPA, or networks that ask for a user name.</span></li><li><b>Wi-Fi 4+ Only</b><span>The router accepts only newer devices. Turn off its "n only" or "ac/ax only" setting.</span></li><li><b>Region</b><span>In Settings, open Network, then Region. Europe uses channels 36 to 140, United States up to 165. Turn the GamePad off and on after changing it.</span></li></ul>
+<h2>Common questions</h2>
+<details><summary>My network isn't in the list</summary><p>Check that your router has 5 GHz on. On a European GamePad, if the router is on channel 149 or higher, choose United States under Region. Hidden networks: choose Other.</p></details>
+<details><summary>How do I get back to Nintendo's firmware?</summary><p>Turn the GamePad on without holding <span class="k">A</span>. If Autoboot is on, turn it off in Settings, System, Boot. To remove Homebrew Menu completely, see <a href="install.html#remove">Install</a>.</p></details>
+<details><summary>Quick Start says "preparing", or Nintendo's screens look wrong</summary><p>This can follow from version 2.2.0 or older. Update first. Then, on the Wii U, change the language in System Settings and change it back, which writes the GamePad's language data again.</p></details>
+<details><summary>The screen stays black or red</summary><p>On versions before 2.2.1, update with the installer on the Wii U, since Software Update needs a working screen. A red screen is a crash: a photo of it helps us find the cause.</p></details>
+<details><summary>My computer doesn't connect with Stream</summary><p>The GamePad and the computer need to be on the same network, and the GamePad on its Stream screen. On Windows, allow the app through the firewall. Use the newest Homebrew Menu and the newest version of the app.</p></details>
+<details><summary>The TV remote doesn't control my TV</summary><p>Point the GamePad's top edge at the TV and check the brand at the top of the remote. If your brand isn't there, tap the brand, then <b>+</b>, to teach the GamePad your own remote. If it still doesn't work, <a href="https://github.com/ravensclawx/wup-homebrew/issues">tell us your brand and model</a>.</p></details>
+<details><summary>Can I use it without a Wii U?</summary><p>You need one to install it. After that, the GamePad runs Homebrew Menu on its own.</p></details>
+<h2>Still stuck?</h2><p><a href="https://github.com/ravensclawx/wup-homebrew/issues">Open an issue</a> with your GamePad's region and version, and a photo of the screen if you can.</p></main>
+<footer><div class="wrap"><a href="https://github.com/ravensclawx/wup-homebrew">wup-homebrew on GitHub</a><p>Free software, GPL-3.0-or-later. Unofficial: not made or endorsed by Nintendo. Wii U is a trademark of Nintendo.</p></div></footer>
+<script src="app.js"></script>
+</body>
+</html>

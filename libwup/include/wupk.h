@@ -1,14 +1,14 @@
 /* The wup-homebrew kernel's services, for libwup and the menu.
  *
  * The kernel (wup-homebrew/kernel) runs the pad: it is started by the early hook before any of Nintendo's firmware
- * runs (wup-menu/boot/early.c), and the menu and every app get the whole pad. libwup reaches the kernel through this
+ * runs (menu/boot/early.c), and the menu and every app get the whole pad. libwup reaches the kernel through this
  * table, whose address is at WUPK_PTR; the table grows only at its end, and `version` says how far it goes. */
 #pragma once
 #include <stdint.h>
 
 #define WUPK_PTR     0x00000080u
 #define WUPK_MAGIC   0x4b505557u                 /* "WUPK" */
-#define WUPK_VERSION 8
+#define WUPK_VERSION 9
 
 /* a tag the NFC reader found (version 6): as the controller reports it (NCI RF_INTF_ACTIVATED_NTF) */
 typedef struct {
@@ -118,11 +118,19 @@ typedef struct wupk {
        this version the kernel sends multi-byte uic() commands with the power chip's pauses; before it, they put the
        chip out of step (no buttons) */
     void (*home_led)(int level);                 /* 0 off .. 255 */
-    /* (fork) version 8: appended after upstream's version 7 so the table only ever grows at its end.
-       Apps built against an upstream kernel (version <= 7) never reach it; ours check version >= 8. */
-    int (*wifi_country)(const char *cc);          /* the regulatory country for the next radio bring-up (2 letters,
-                                                    e.g. "DE"); it matters at WLC_UP, so a change applies from the
-                                                    next bring-up. Default "DE" (the v1 menu's proven domain) */
+    /* version 8: the sensor bar (the IR lights along the top, for Wii Remotes) and the IR port on the top edge (its
+       light and sensor: TV remote codes out and learned in, IrDA both ways). All off again whenever an app ends. */
+    void (*sensorbar)(int on);
+    int (*ir_send)(uint32_t carrier_hz, const uint32_t *us, int n);   /* a remote code: on/off durations in us,
+                                                    starting with on: 0, or < 0 (-1 bad, -2 IrDA open, -3 too long) */
+    int (*ir_learn)(uint32_t *us, int max, int ms);   /* waits up to ms for a remote's press: its durations (an odd
+                                                    count, starting and ending with on), 0 none came, < 0 an error */
+    int (*irda_open)(uint32_t bitrate);          /* IrDA (2400..115200 and others): 0, or < 0 */
+    int (*irda_write)(const uint8_t *p, int n);  /* sent: n, or < 0 */
+    int (*irda_read)(uint8_t *p, int max, int ms);   /* waits up to ms for bytes: how many, or < 0 (not open) */
+    void (*ir_close)(void);                      /* IrDA closed, the port off */
+    /* version 9: the country the Wi-Fi radio starts with (two letters, "US" unless set) */
+    int (*wifi_country)(const char *cc);         /* 0, 1 the radio is up already (for the GamePad's next start), or < 0 */
 } wupk_t;
 
 #define WUPK (*(const wupk_t *const *)WUPK_PTR)

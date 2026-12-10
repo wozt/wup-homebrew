@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Install Homebrew Menu</title>
+<meta name="description" content="How to install Homebrew Menu on a Wii U GamePad from the Wii U, update it, and go back to Nintendo's firmware.">
+<meta property="og:title" content="Install Homebrew Menu"><meta property="og:description" content="How to install Homebrew Menu on a Wii U GamePad from the Wii U, update it, and go back to Nintendo's firmware."><meta property="og:image" content="https://ravensclawx.github.io/wup-homebrew/img/remote-light.png">
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header><div class="wrap"><a class="name" href="index.html"><img src="logo.svg" alt="">Homebrew Menu</a><nav aria-label="Pages"><a href="index.html">Home</a><a href="install.html" aria-current=page>Install</a><a href="apps.html">Apps</a><a href="stream.html">Stream</a><a href="help.html">Help</a><a href="developers.html">Developers</a></nav></div></header>
+<main class="wrap doc" id="main"><h1>Install</h1><p>It takes a couple of minutes and you don't have to open the GamePad.</p>
+<div class="note"><p><b>This changes your GamePad's firmware.</b> It comes without any warranty and you use it at your own risk. Keep the GamePad charging and close to the console, and don't turn either one off while it works.</p></div>
+<h2>What you need</h2><ul class="list"><li><b>Wii U</b><span>Running <a href="https://aroma.foryour.cafe/">Aroma</a> or Tiramisu.</span></li><li><b>GamePad</b><span>With Nintendo's last GamePad firmware, which consoles on system 5.5.x have. The installer checks it before changing anything.</span></li><li><b>SD card</b><span>The one your Wii U already uses for homebrew.</span></li></ul>
+<h2>Steps</h2><ol class="steps"><li><div><h3>Had version 1? Remove it first</h3><p>Open the version 1 installer and choose Remove. New to this? Skip this step.</p></div></li><li><div><h3>Copy the installer to the SD card</h3><p><a href="https://github.com/ravensclawx/wup-homebrew/releases/latest">Download <code>homebrew_menu_installer.wuhb</code></a> and put it in <code>sd:/wiiu/apps/</code>.</p></div></li><li><div><h3>Open it from the Wii U Menu</h3><p>Choose <b>Install</b>, then press <span class="k">A</span>. Wait until it says Installed.</p></div></li><li><div><h3>Start Homebrew Menu</h3><p>Turn the GamePad off, then on while holding <span class="k">A</span>. The first start takes a few seconds longer.</p></div></li></ol>
+<h2>If the update fails</h2><p>The GamePad writes the new firmware to its other firmware bank and switches only when it's complete, so a failed update is designed to leave the GamePad as it was.</p>
+<h2 id="update">Updating</h2><p>In Homebrew Menu, open Settings, then System, then Software Update.</p>
+<h2 id="remove">Going back to Nintendo's firmware</h2><p>Open the installer on the Wii U and choose <b>Remove</b>. Your apps and settings stay in storage that Nintendo's firmware doesn't read, and come back if you install again.</p></main>
+<footer><div class="wrap"><a href="https://github.com/ravensclawx/wup-homebrew">wup-homebrew on GitHub</a><p>Free software, GPL-3.0-or-later. Unofficial: not made or endorsed by Nintendo. Wii U is a trademark of Nintendo.</p></div></footer>
+<script src="app.js"></script>
+</body>
+</html>

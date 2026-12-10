@@ -4,7 +4,7 @@
 
 - **Hold A** while turning the pad on, or set Settings > System > Boot to Autoboot. Without that the pad boots the
   stock firmware. Press POWER to turn it off.
-- **A** opens the selected app, **X** Settings, **Y** the Netloader, **B** goes back.
+- **A** opens the selected app, **X** Settings, **Y** the Netloader, **B** goes back, **-** Stream, **+** the App Store, **TV** the TV remote.
 - Settings: **Network** (Wi-Fi, File Sharing), **Appearance**, **Brightness** (10 to 100 %; the console's own setting is never touched), **System** (Boot, Date & Time, Developer Mode, firmware, storage).
 - **File Sharing** is FTP on port 21 (passive): `ftp://<pad IP>` in any FTP app. With a password the user name is
   `pad`. Apps copied to `/apps` appear by themselves.
@@ -46,7 +46,7 @@ It defines `WUP_APP("Title")` and `main()`; returning from `main` goes back to t
 | **C library** | picolibc: `printf` goes to the log; files are on the pad's filesystem, relative paths in the app's own folder (`fopen("save.dat", "wb")`); `malloc` has what is left of about 1.4 MB |
 | **The pad** (`wup.h`) | `wup_screen()` (854x480 RGB565, with `gfx.h` for plain drawing), `wup_buttons()`, `wup_stick()`, `wup_touch()`, `wup_audio_*` (48 kHz stereo), `wup_rumble()`, `wup_backlight()`, `wup_home_led()` (the HOME button's light, for news), `wup_mic_*`, `wup_battery()`, `wup_us()`, `wup_sleep()` |
 | **GUI** (`lvgl = yes`, `wup_lvgl.h`) | `wup_lvgl_init()`, then everything in `<lvgl.h>`; `wup_lvgl_run(ms)` in the loop. Touch is a pointer, the buttons a keypad |
-| **The menu's look** (`kit = yes`, `wup_kit.h`) | pages with the menu's bars, status and button hints, rows, notes, a spinner, outcomes and the empty state, on a stack of screens: `kit_start(home); while (kit_step()) {}`. It brings LVGL. App Store, Software Update and WUP Boy are made with it |
+| **The menu's look** (`kit = yes`, `wup_kit.h`) | pages with the menu's bars, status and button hints, rows, notes, a spinner, outcomes and the empty state, on a stack of screens: `kit_start(home); while (kit_step()) {}`. It brings LVGL. |
 | **Threads** | `<pthread.h>` (threads, mutexes, condition variables, once, keys), `<semaphore.h>`, `usleep`, `clock_gettime`. Up to 12 threads; threads of one priority do not take turns by themselves: one runs until it waits or sleeps |
 | **Network** (`net = yes`) | `wup_net_init()` takes over the menu's Wi-Fi connection (no Wi-Fi code in the app), then BSD sockets from any thread: `socket`, `connect`, `bind`, `listen`, `accept`, `send`, `recv`, `select`, `poll`, `getaddrinfo`... `127.0.0.1` works without Wi-Fi |
 | **Time** | `time()`, `localtime()`, `gettimeofday()`: the date and time once the menu has had them from the network (Wi-Fi), in the time zone set in Settings › System › Date & Time; `wup_time_known()` says whether it has. `CLOCK_MONOTONIC` counts from the app's start. The pad keeps no time while it is off |
@@ -54,7 +54,7 @@ It defines `WUP_APP("Title")` and `main()`; returning from `main` goes back to t
 | **Large apps** (`large = yes`) | screen 0's 820 KB joins the heap (one screen, shown as it is drawn), mapped write-back while the app runs; on the 8-bit screen, `wup_large_take_screen_rest()` adds the rest of screen 1 (404 KB). TLSF. Not with LVGL. For ports of large programs (RetroArch) |
 | **C++** (`.cpp` sources) | C++17 without exceptions or RTTI, libc++'s headers, static constructors; `printf = float` or `double` for `%f` |
 | **Shared libraries** (`dl = yes`, `<dlfcn.h>`) | `dlopen`, `dlsym`, `dlclose`, `dlerror`: ARM ELF shared objects loaded into the heap and bound to the app's own C library and runtimes. A library is a folder with `shared = yes` (it builds `<name>.so`); the app lists them in `libraries =` and what they import in `dl_exports = @.../imports.txt`. RetroArch's cores are loaded this way |
-| **Another app** | `wup_exec(path, arg)` |
+| **Another app** | `wup_exec(path, arg)`, or `wup_exec_mem(wup, size, arg)` for one in memory |
 | **Unzip** | `wup_inflate()`: raw deflate (a zip entry) |
 
 Call `wup_sleep()` (or `wup_lvgl_run()`) in every loop: it gives the kernel's other tasks a turn (and runs
@@ -74,6 +74,6 @@ like any app, on the pad or in the emulator:
 
 ```
 python3 tools/wupbuild.py tests/sockets
-python3 ../wup-menu/tools/mkflash.py ../wup-firmware/flash.bin build/wup.bin /apps/sockets_test/sockets_test.wup=build/apps/sockets_test.wup
-../wup-emu/wup-emu --flash build/wup.bin --hold a 0 3000   # (wup-menu's mkflash puts wup-homebrew and the app in a copy of your dump)
+python3 ../menu/tools/mkflash.py ../wup-firmware/flash.bin build/wup.bin /apps/sockets_test/sockets_test.wup=build/apps/sockets_test.wup
+../emulator/wup-emu --flash build/wup.bin --hold a 0 3000   # (menu's mkflash puts wup-homebrew and the app in a copy of your dump)
 ```

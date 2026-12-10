@@ -1,13 +1,8 @@
 # Proof that the pad side builds on Windows x64 the way the README sets it up: the official LLVM for
-# Windows, Python with Pillow, git. Builds libwup's example and tests, the Homebrew Menu, App Store and Software Update; they are a run artifact.
+# Windows, Python with Pillow, git. Builds libwup's example and tests and the Homebrew Menu; they are a run artifact. Run by hand.
 name: Build (Windows)
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'libwup/**'
-      - 'wup-menu/**'
-      - '.github/workflows/build-windows.yml'
 permissions:
   contents: read
 jobs:
@@ -35,8 +30,7 @@ jobs:
           cd libwup
           python tools/wupbuild.py examples/hello;    if ($LASTEXITCODE) { exit 1 }
           foreach ($t in 'sdk', 'lvgl', 'kernel', 'pthread', 'sockets') { python tools/wupbuild.py tests/$t; if ($LASTEXITCODE) { exit 1 } }
-          cd ../wup-menu;   python ../libwup/tools/wupbuild.py menu; if ($LASTEXITCODE) { exit 1 }
-          foreach ($a in 'app_store', 'software_update') { python ../libwup/tools/wupbuild.py apps/$a; if ($LASTEXITCODE) { exit 1 } }
+          cd ../menu;   python ../libwup/tools/wupbuild.py app; if ($LASTEXITCODE) { exit 1 }
           cd ..; Get-ChildItem */build/apps/*.wup | Format-Table Name, Length
 
       - uses: actions/upload-artifact@v4

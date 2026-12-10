@@ -1,4 +1,4 @@
-/* The wup-homebrew kernel: started by the early hook (wup-menu/boot/early.c) before any of Nintendo's firmware has
+/* The wup-homebrew kernel: started by the early hook (menu/boot/early.c) before any of Nintendo's firmware has
  * run, the MMU and caches off, r0 = HOOK_ARG. Nintendo's stage 2 set the clocks up; the rest of the pad is set up
  * here, as the stock firmware does it (fw_init.c, fw_audio.c: its writes, replayed). Then tasks: input, the radio,
  * the apps (the Homebrew Menu first), and an idle one. */

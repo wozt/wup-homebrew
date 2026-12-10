@@ -1,5 +1,5 @@
 /* The wup-homebrew kernel: the pad's own drivers and tasks under the Homebrew Menu and its apps, started by the early
- * hook before any of Nintendo's firmware runs (wup-menu/boot/early.c). Its services for apps: kapi.c (libwup's wupk.h). */
+ * hook before any of Nintendo's firmware runs (menu/boot/early.c). Its services for apps: kapi.c (libwup's wupk.h). */
 #pragma once
 #include "types.h"
 #include "ram.h"
@@ -105,7 +105,7 @@ int sdio_write8(int fn, u32 addr, u8 v);
 int sdio_rw(int write, int fn, u32 addr, int inc, void *p, u32 n, u32 blksz);
 typedef struct { char ssid[33]; u8 bssid[6]; u8 channel, secure; s16 rssi; } wifi_net_t;
 int wifi_up(void);
-int wifi_set_country(const char *cc);            /* the regulatory country for the bring-up (2 letters) */
+int wifi_country(const char *cc);                /* before wifi_up: two letters; 0, 1 the radio is up already, < 0 no country */
 int wifi_scan(wifi_net_t *out, int max);
 int wifi_ioctl(u32 cmd, void *buf, u32 len, int set);
 int wifi_var(const char *name, void *v, u32 n, int set);
@@ -137,6 +137,14 @@ int mic_open(void);
 int mic_read(short *out, int max);              /* 48 kHz mono samples since the last read */
 void mic_close(void);
 void rumble(int on);
+void sensorbar(int on);                                 /* the IR lights for Wii Remotes */
+/* ir.c: the IR port on the top edge (UART 2) */
+int ir_send(u32 carrier, const u32 *us, int n);          /* a remote code: on/off durations (us), 0 or < 0 */
+int ir_learn(u32 *us, int max, int ms);                 /* a remote's code: durations, 0 none in ms, < 0 */
+int irda_open(u32 bitrate);
+int irda_write(const u8 *p, int n);
+int irda_read(u8 *p, int max, int ms);
+void ir_close(void);                                    /* IrDA closed, the port off (an app ended) */
 void video_off(void);                                   /* video and the camera off (an app ended) */
 
 /* the scratch region: 1 MB nobody else uses (big transfers: the shell's update) */

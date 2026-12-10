@@ -26,5 +26,6 @@ void hw_screen_power(int on) { u8 c[2] = { 0x12, (u8)!!on }; WUPK->uic(c, 2, 0, 
 
 /* ---- the rumble motor and the microphone: the kernel's (wupk.h; off again when the app ends) */
 void hw_rumble(int on) { WUPK->rumble(on); }
+void hw_sensorbar(int on) { if (WUPK->version >= 8) WUPK->sensorbar(on); }   /* (kernel version 8) */
 void hw_mic(int on) { if (on) WUPK->mic_open(); else WUPK->mic_close(); }
 int hw_mic_read(int16_t *out, int max) { return WUPK->mic_read(out, max); }

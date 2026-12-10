@@ -1,11 +1,12 @@
 /* menu_slot: a new Homebrew Menu or kernel into its flash slot (include/wup_system.h; system apps only). Each 4 KB
  * sector is erased, written and read back; the header goes last. */
 #include "wupk.h"
+#include "wup.h"
 #include <string.h>
 #include "wup_system.h"
 #include "armcpu.h"
 typedef uint32_t u32; typedef uint8_t u8;
-/* the slots (wup-menu tools/mkflash.py): the menu's at 0x10000 and the kernel's at 0xB2000 (the early hook checks
+/* the slots (menu tools/mkflash.py): the menu's at 0x10000 and the kernel's at 0xB2000 (the early hook checks
    both) */
 #define MENU_HDR_ 0x00010000u                     /* (the menu: 636 KB, to the settings) */
 #define MENU_END_ 0x000b0000u
@@ -16,11 +17,17 @@ static u8 hdr[20], sec[4096];
 static u32 at, fill, crc, size, open_, SLOT_HDR, SLOT_IMG, SLOT_END;
 
 static u8 back[4096];
+static int failed(const char *what, u32 addr, int e) {     /* (said in the log: which step, where) */
+    wup_log("[slot] "); wup_log(what); wup_log(" failed at "); wup_log_hex(addr); wup_log(" error "); wup_log_hex((u32)e); wup_log("\n");
+    return -1;
+}
 static int sector(u32 addr, const u8 *d, u32 n) {         /* erased, written, read back */
-    if (WUPK->flash_erase4k(addr)) return -1;
+    int e;
+    if ((e = WUPK->flash_erase4k(addr))) return failed("erase", addr, e);
     if (!n) return 0;
-    if (WUPK->flash_write(addr, d, n)) return -1;
-    return WUPK->flash_read(addr, back, n) || memcmp(back, d, n) ? -1 : 0;
+    if ((e = WUPK->flash_write(addr, d, n))) return failed("write", addr, e);
+    if ((e = WUPK->flash_read(addr, back, n))) return failed("read", addr, e);
+    return memcmp(back, d, n) ? failed("compare", addr, 0) : 0;
 }
 static int slot_begin(const uint8_t header[20], u32 magic, u32 at_hdr, u32 end) {
     u32 h[5]; memcpy(h, header, 20);

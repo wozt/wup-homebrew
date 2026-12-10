@@ -8,16 +8,16 @@
 #include "../../libwup/include/handoff.h"
 #include "../../libwup/include/wupfmt.h"
 
-#define MENU_HDR   0x00010000u              /* the menu's slot (wup-menu/tools/mkflash.py) */
+#define MENU_HDR   0x00010000u              /* the menu's slot (menu/tools/mkflash.py) */
 #define MENU_END   0x000b0000u
 #define WMNU       0x554e4d57u
-#define KERN_HDR   0x000b2000u              /* the kernel's slot (wup-menu/boot/early.c) */
+#define KERN_HDR   0x000b2000u              /* the kernel's slot (menu/boot/early.c) */
 #define KERN_END   0x000d2000u
 #define GPST       0x54535047u
-#define BUNDLE     0x002c9000u              /* a Wii U install's bundle in the bank that runs (wup-menu/boot/early.c) */
+#define BUNDLE     0x002c9000u              /* a Wii U install's bundle in the bank that runs (menu/boot/early.c) */
 #define KB_MENU    0x00020000u
 
-/* A Wii U install (wup-menu-installer) can only write a firmware bank: it brings the kernel and the menu as a bundle
+/* A Wii U install (installer) can only write a firmware bank: it brings the kernel and the menu as a bundle
    in it, which the early hook starts from. Here, on that first start, both go into their slots, each header last and
    checked; then the bundle's menu header is erased, and from then on the pad is as one installed over UART (Software
    Update, the early hook: the slots). Cut short, it is all done again at the next start. About ten seconds, once. */
@@ -116,7 +116,7 @@ void apps_run(void *unused) {
         if (!staged && !stage_menu(pb)) break;
         int menu = !staged;
         int r = run_staged(pb);
-        rumble(0); mic_close(); audio_stop(); video_off(); nfc_close(); uic_home_led(0);   /* (whatever the app left on) */
+        rumble(0); sensorbar(0); ir_close(); mic_close(); audio_stop(); video_off(); nfc_close(); uic_home_led(0);   /* (whatever the app left on) */
         if (r < 0 && menu) break;
         if (!menu) pb->runs++;
         staged = r == WUP_HANDOFF_RUN;

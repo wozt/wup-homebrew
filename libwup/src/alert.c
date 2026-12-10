@@ -2,7 +2,7 @@
  * screen would draw all of it again every frame), a card fades in
  * (and rises a few pixels) with a title, a quieter line and one or two choices; it leaves the same way. The buttons
  * are read here, not by LVGL (the keypad is taken off what is behind while it shows): left/right choose, A takes the
- * choice, B cancels. What was chosen is acted on from wup_alert_step(), never inside an LVGL event.
+ * choice, B cancels; or a choice is tapped. What was chosen is acted on from wup_alert_step(), never inside an LVGL event.
  * A notice is good news (or a small "could not"): a dark pill above the button hints with a symbol and a few words,
  * there for a moment and gone by itself; nothing to press, nothing stops. */
 #include "wup_lvgl.h"
@@ -10,7 +10,7 @@
 static lv_obj_t *dim, *card, *btn[2];
 static lv_group_t *nowhere, *behind;
 static void (*on_ok)(void);
-static int two, pick, danger, closing;
+static int two, pick, danger, closing, tapped = -1;
 void (*wup_alert_sound)(int notice);                  /* (the menu, the kit: their sound for one appearing) */
 
 static void set_card(void *o, int32_t v) { lv_obj_set_style_opa(o, (lv_opa_t)v, 0); lv_obj_set_style_translate_y(o, (255 - v) * 14 / 255, 0); }
@@ -29,15 +29,17 @@ static void paint(void) {                              /* the choice: filled (re
         lv_obj_set_style_text_color(lv_obj_get_child(btn[i], 0), on ? lv_color_white() : lv_obj_get_style_text_color(card, 0), 0);
     }
 }
+static void on_tap(lv_event_t *e) { tapped = lv_event_get_target(e) == btn[two] ? two : 0; }   /* (acted on from wup_alert_step) */
 static lv_obj_t *choice(lv_obj_t *row, const char *text) {
     lv_obj_t *b = lv_obj_create(row);
     lv_obj_remove_style_all(b); lv_obj_set_height(b, 52); lv_obj_set_flex_grow(b, 1); lv_obj_set_style_radius(b, 12, 0);
+    lv_obj_add_flag(b, LV_OBJ_FLAG_CLICKABLE); lv_obj_add_event_cb(b, on_tap, LV_EVENT_CLICKED, NULL);
     lv_obj_t *l = lv_label_create(b); lv_label_set_text(l, text); lv_obj_center(l);
     return b;
 }
 void wup_alert(const char *title, const char *message, const char *ok, const char *cancel, void (*chosen)(void), int destroys) {
     if (dim) return;
-    on_ok = chosen; two = cancel != NULL; danger = destroys; pick = two && !destroys ? 1 : 0; closing = 0;   /* (a choice that destroys: Cancel first) */
+    on_ok = chosen; two = cancel != NULL; danger = destroys; tapped = -1; pick = two && !destroys ? 1 : 0; closing = 0;   /* (a choice that destroys: Cancel first) */
     if (!nowhere) nowhere = lv_group_create();
     behind = lv_indev_get_group(wup_lvgl_keys()); lv_indev_set_group(wup_lvgl_keys(), nowhere);
     dim = lv_obj_create(lv_layer_top());
@@ -80,12 +82,14 @@ static void leave(void) {
     anim(card, set_card, lv_obj_get_style_opa(card, 0), 0, 120, gone);   /* (then the dim goes with it, at once) */
 }
 int wup_alert_shown(void) { return dim != 0; }
+void wup_alert_close(void) { if (dim && !closing) leave(); }
 int wup_alert_step(unsigned pressed) {
     if (!dim) return 0;
     if (closing) return 1;                             /* (leaving: nothing reaches what is behind yet) */
     if (two && (pressed & (WUP_LEFT | WUP_RIGHT))) { pick = pressed & WUP_LEFT ? 0 : 1; paint(); }
+    if (tapped >= 0 && tapped != pick) { pick = tapped; paint(); }
     if (pressed & WUP_B) leave();
-    else if (pressed & WUP_A) {
+    else if ((pressed & WUP_A) || tapped >= 0) {
         void (*f)(void) = pick == two ? on_ok : 0;
         leave();
         if (f) f();

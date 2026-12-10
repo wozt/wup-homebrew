@@ -4,7 +4,9 @@ Custom firmware for the **Wii U GamePad** (model WUP-010), side by side with Nin
 the GamePad starts **wup-homebrew**: our own kernel, the **Homebrew Menu** and its apps, with the whole pad to
 themselves. Don't, and it starts Nintendo's firmware exactly as it always has.
 
-<p align="center"><img src="wup-menu/docs/images/home.png" width="427" alt="The Homebrew Menu"> <img src="wup-menu/docs/images/settings.png" width="427" alt="Settings"></p>
+**Website: [ravensclawx.github.io/wup-homebrew](https://ravensclawx.github.io/wup-homebrew/)**: installing, apps, PC games and help.
+
+<p align="center"><img src="menu/docs/images/home.png" width="427" alt="The Homebrew Menu"> <img src="menu/docs/images/settings.png" width="427" alt="Settings"></p>
 
 ## How it works
 
@@ -33,11 +35,11 @@ themselves. Don't, and it starts Nintendo's firmware exactly as it always has.
 
 From a Wii U with [Aroma](https://aroma.foryour.cafe/): the **Homebrew Menu Installer** (`homebrew_menu_installer.wuhb`
 from the [releases](https://github.com/ravensclawx/wup-homebrew/releases)), which installs through the GamePad's own
-firmware update: no opening the pad. Steps: [wup-menu-installer](wup-menu-installer#use). **Had version 1?** Remove it
+firmware update: no opening the pad. Steps: [installer](installer#use). **Had version 1?** Remove it
 with the version 1 installer first, then install version 2.
 
 After that, Settings > System > Software Update keeps it current. Also over UART or, on a pad running the Homebrew
-Menu, over Wi-Fi ([wup-menu/docs/install.md](wup-menu/docs/install.md)).
+Menu, over Wi-Fi ([menu/docs/install.md](menu/docs/install.md)).
 
 ### Something wrong?
 
@@ -56,9 +58,11 @@ Menu, over Wi-Fi ([wup-menu/docs/install.md](wup-menu/docs/install.md)).
 |---|---|
 | [`kernel`](kernel) | the wup-homebrew kernel: scheduler, the pad's drivers (NFC among them), the services apps use |
 | [`libwup`](libwup) | the SDK: the runtime every app is built on (C library, LVGL, threads, sockets, the pad's hardware), the `.wup` app format, and the tools to build, send and debug apps |
-| [`wup-menu`](wup-menu) | the early hook, the Homebrew Menu (with its App Store and Software Update), and the install tools (UART, Wi-Fi) |
-| [`wup-menu-installer`](wup-menu-installer) | the Homebrew Menu Installer: a Wii U app that installs through the GamePad's own firmware update |
-| [`wup-emu`](wup-emu) | the GamePad emulator, running the real boot ROM and flash of your own pad |
+| [`menu`](menu) | the early hook, the Homebrew Menu (with its App Store and Software Update), and the install tools (UART, Wi-Fi) |
+| [`installer`](installer) | the Homebrew Menu Installer: a Wii U app that installs through the GamePad's own firmware update |
+| [`libwupstream`](libwupstream) | the library for computer programs that use the GamePad through the menu's Stream |
+| [`wup-emu`](emulator) | the GamePad emulator, running the real boot ROM and flash of your own pad |
+| [`website`](website) | the website: plain HTML, published on GitHub Pages |
 
 Why it is one repository, which folder to change, and how to make an app in its own: [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -69,26 +73,26 @@ Apps come to the GamePad through the App Store, from any repositories you add, o
 - [RetroArch](https://github.com/ravensclawx/wup-retroarch): RetroArch 1.19.1 with its menu, and its cores loaded as
   it runs: Gambatte (Game Boy, Game Boy Color) and QuickNES (NES).
 - [Doom](https://github.com/ravensclawx/wup-doom): the shareware episode, with the original OPL music.
-- [melonDS](https://github.com/ravensclawx/wup-melonds), [Azahar](https://github.com/ravensclawx/wup-azahar) and
-  [Cemu](https://github.com/ravensclawx/wup-cemu): the GamePad as the DS's or the 3DS's touch screen, or as the Wii U's
-  own GamePad, with the emulator running on your computer (wup-melonds, wup-azahar or wup-cemu, from each one's releases).
-  Azahar and Cemu take amiibo from the GamePad's own NFC touchpoint.
-- [Amiibo Manager](https://github.com/ravensclawx/wup-amiibo-manager): back up amiibo, and write them to blank NTAG215
-  tags, with the GamePad's NFC touchpoint.
+- [Moonlight](https://github.com/ravensclawx/wup-moonlight): play your computer's games on the GamePad, streamed by
+  [Sunshine for the Wii U GamePad](https://github.com/ravensclawx/sunshine-gamepad) (Windows and Linux).
 
-[WUP Boy](https://github.com/ravensclawx/wup-boy) (Game Boy games) is archived: RetroArch plays them now.
+**Stream** (press **-**): programs on your computer use the GamePad as their screen and controller, with nothing to install
+on it. [Cemu](https://github.com/ravensclawx/cemu-gamepad), [melonDS](https://github.com/ravensclawx/melonds-gamepad) and
+[Azahar](https://github.com/ravensclawx/azahar-gamepad) for Windows and Linux do, as the Wii U's own GamePad or the DS's and the
+3DS's touch screen; Cemu and Azahar take amiibo from its NFC touchpoint. Your own programs can too:
+[libwupstream](libwupstream).
 
 Write your own with [libwup](libwup): `kit = yes` in an app's `app.cfg` gives it the menu's look.
 
 ## Quick start
 
-Needs LLVM (`clang`, `ld.lld`), Python 3 with Pillow, meson and ninja. macOS: `brew install llvm lld meson ninja`.
+Needs LLVM (`clang`, `ld.lld`), Python 3 with Pillow, meson and ninja.
 
 ```
 make -C kernel                                              # the kernel -> kernel/build/kernel.bin
 cd libwup && python3 tools/wupbuild.py examples/hello      # an app -> build/apps/hello_world.wup
 python3 tools/wuplink.py build/apps/hello_world.wup         # send it to the pad (press Y in the Homebrew Menu first)
-cd ../wup-menu && python3 ../libwup/tools/wupbuild.py menu  # the menu itself
+cd ../menu && python3 ../libwup/tools/wupbuild.py app  # the menu itself
 python3 tools/mkflash.py DUMP.bin build/emu.bin             # wup-homebrew in a copy of your pad's flash: try it in wup-emu
 ```
 
@@ -103,8 +107,8 @@ python3 tools/mkflash.py DUMP.bin build/emu.bin             # wup-homebrew in a 
 
 ## Licence
 
-**GPL-3.0-or-later** ([LICENSE](LICENSE)): the kernel, libwup, wup-menu and wup-emu. Apps built with libwup are
-therefore GPL too. `wup-menu-installer` is GPL-2.0-or-later, like DRXUtil, which it is built on.
+**GPL-3.0-or-later** ([LICENSE](LICENSE)): the kernel, libwup, menu and wup-emu. Apps built with libwup are
+therefore GPL too. `installer` is GPL-2.0-or-later, like DRXUtil, which it is built on.
 
 Third-party code is fetched by the builds, not kept here, each under its own licence (`libwup/tools/deps.py`):
 BearSSL, jsmn and picohttpparser (MIT), LVGL (MIT), littlefs (BSD-3-Clause), lwIP (BSD-3-Clause), picolibc (BSD),

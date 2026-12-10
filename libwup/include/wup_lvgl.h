@@ -36,15 +36,23 @@ void wup_lvgl_run(int ms);                 /* draw and handle input for about ms
 int wup_lvgl_hold(int on);                 /* 1: stop writing screen 1 (it is the staged-app image being filled); 0: resume */
 lv_indev_t *wup_lvgl_touch(void);
 lv_indev_t *wup_lvgl_keys(void);
+void wup_lvgl_touch_enable(int on);        /* the touch screen for LVGL (on at the start; the kit turns it off: buttons) */
+/* a screen in place of the one showing (which is deleted). dir 0: at once (the same screen built again); 1: going on,
+   -1: going back: slide (its content: the part between its bars) fades in and slides in from that side (NULL: the
+   whole screen fades in over the old one); 2: slide fades in where it is */
+void wup_lvgl_load(lv_obj_t *scr, lv_obj_t *slide, int dir);
+/* a list row (lv_list_add_button): selected or pressed, a rounded pill a little wider than the row */
+void wup_lvgl_row(lv_obj_t *b);
 
 /* An alert, where one is needed: something failed that the user must know about, or a step that destroys wants a yes.
    The screen dims a little and a card fades in over it: a title, a quieter line (or NULL), and "OK", or two choices
-   (cancel != NULL). chosen() is called when the action is taken (A on it); B, or Cancel, just closes. destroys: the
+   (cancel != NULL). chosen() is called when the action is taken (A on it, or a tap); B, or Cancel, just closes. destroys: the
    action shows red and Cancel is the first choice. Call wup_alert_step() in the loop with the buttons newly pressed:
    while it returns 1 an alert is up and has them (handle nothing else). Not for progress or states: those are screens. */
 void wup_alert(const char *title, const char *message, const char *ok, const char *cancel, void (*chosen)(void), int destroys);
 int wup_alert_step(unsigned pressed);
 int wup_alert_shown(void);
+void wup_alert_close(void);                /* closes it, as B does (what it waited for has come) */
 /* A notice: good news (good = 1: a checkmark, e.g. Connected to "Home") or a small "could not" (0: a warning sign):
    a dark pill above the button hints, there for a moment and gone by itself. Nothing to press; nothing stops. */
 void wup_notice(const char *text, int good);

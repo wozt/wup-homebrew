@@ -5,8 +5,7 @@
 Apps live in their own repositories and build against [libwup](libwup). Start from
 [`libwup/examples/hello`](libwup/examples/hello) and [writing apps](libwup/docs/apps.md); the published apps are
 complete examples:
-[RetroArch](https://github.com/ravensclawx/wup-retroarch), [DOOM](https://github.com/ravensclawx/wup-doom),
-[Amiibo Manager](https://github.com/ravensclawx/wup-amiibo-manager).
+[RetroArch](https://github.com/ravensclawx/wup-retroarch) and [DOOM](https://github.com/ravensclawx/wup-doom).
 
 ```
 git clone https://github.com/ravensclawx/wup-homebrew
@@ -15,8 +14,8 @@ cd wup-homebrew/libwup && python3 tools/wupbuild.py ../../your-app
 python3 tools/wuplink.py ../../your-app/build/apps/your_app.wup     # press Y in the Homebrew Menu first
 ```
 
-To get it into the App Store, host your own repository (`wup-menu/tools/mkrepo.py` makes one; people add it under
-Settings > App Store > Repositories) or open a pull request on
+To get it into the App Store, host your own repository (`menu/tools/mkrepo.py` makes one; people add it with
+Y, Repositories, in the App Store) or open a pull request on
 [wup-homebrew-apps](https://github.com/ravensclawx/wup-homebrew-apps).
 
 ## Why one repository
@@ -33,10 +32,12 @@ known to work together.
 |---|---|---|---|
 | A driver, the scheduler, what apps can call | `kernel/` | `make -C kernel` | wup-emu, then a pad |
 | The SDK: C library glue, LVGL, sockets, storage | `libwup/` | `python3 tools/wupbuild.py examples/hello` (in `libwup/`) | `tools/wuplink.py` to a pad |
-| The Homebrew Menu, App Store, Software Update | `wup-menu/menu/`, `wup-menu/common/` | `python3 ../libwup/tools/wupbuild.py menu` (in `wup-menu/`) | `tools/mkflash.py` + wup-emu, or `tools/install.py` over Wi-Fi |
-| What runs at power-on (the early hook) | `wup-menu/boot/` | `wup-menu/tools/mkflash.py` builds it | wup-emu only, then UART |
-| The Wii U installer | `wup-menu-installer/` | `python3 build.py` (Docker) | `test/test_fwpatch.py`, then wup-emu |
-| The emulator | `wup-emu/` | `make` | itself |
+| The Homebrew Menu, App Store, Software Update | `menu/app/`, `menu/common/` | `python3 ../libwup/tools/wupbuild.py app` (in `menu/`) | `tools/mkflash.py` + wup-emu, or `tools/install.py` over Wi-Fi |
+| What runs at power-on (the early hook) | `menu/boot/` | `menu/tools/mkflash.py` builds it | wup-emu only, then UART |
+| The Wii U installer | `installer/` | `python3 build.py` (Docker) | `test/test_fwpatch.py`, then wup-emu |
+| Streaming from a computer | `menu/stream/` (the GamePad's side, in the menu), `libwupstream/` (the computer's) | with the menu; `sh build.sh` (in `libwupstream/`) | `libwupstream/tools/standin.py`, then a pad |
+| The emulator | `emulator/` | `make` | itself |
+| The website | `website/` | nothing to build | open `index.html`; published from the `gh-pages` branch: `git subtree push --prefix website origin gh-pages` |
 
 Needs: LLVM (`clang`, `ld.lld`), Python 3 with Pillow, meson and ninja. The emulator needs SDL2 and dumps of your
 own GamePad (`wup-firmware/` next to these folders; never committed).
@@ -47,12 +48,12 @@ own GamePad (`wup-firmware/` next to these folders; never committed).
   things the hardware rejects. Anything that talks to a chip (I2C, SPI, the power chip) has to match the stock
   firmware's own bytes, transaction split and timing, which you can trace in the emulator (`I2C_LOG=1`, `UIC_LOG=1`).
   Then try it on a real pad before a pull request.
-- Keep a way back when testing on a pad: a UART connection ([wiring](wup-menu/docs/wiring.md)), or install from
+- Keep a way back when testing on a pad: a UART connection ([wiring](menu/docs/wiring.md)), or install from
   the Wii U, which can always restore stock.
 
 ## Pull requests
 
 - One change per pull request, and say what you tested it on (wup-emu, or a GamePad and its region).
-- GPL-3.0-or-later (`wup-menu-installer/`: GPL-2.0-or-later).
+- GPL-3.0-or-later (`installer/`: GPL-2.0-or-later).
 - Bugs: [open an issue](https://github.com/ravensclawx/wup-homebrew/issues) with your GamePad's region and, for a
   crash, a photo of the screen.

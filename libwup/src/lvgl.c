@@ -3,6 +3,7 @@
 #include <string.h>
 #include "wup_lvgl.h"
 #include "src/draw/lv_image_decoder_private.h"   /* (the decoded image: wup_icon_rounded_src) */
+#include "src/display/lv_display_private.h"      /* (prev_scr: the screen left, drawn under one fading in) */
 
 static uint32_t ms_, last_us, frac;
 static uint32_t tick(void) { uint32_t c = wup_us(); frac += c - last_us; last_us = c; ms_ += frac / 997; frac %= 997; return ms_; }
@@ -41,10 +42,12 @@ static void flush_double(lv_display_t *d, const lv_area_t *a, uint8_t *px) {
     if (lv_display_flush_is_last(d)) { gfx__show((px_t *)px, y0, y1); y0 = GFX_H; y1 = -1; }
     lv_display_flush_ready(d);
 }
+static int touch_on = 1;                               /* (wup_lvgl_touch_enable: off, the screen is not touched) */
+void wup_lvgl_touch_enable(int on) { touch_on = on; }
 static void touch_read(lv_indev_t *i, lv_indev_data_t *d) {
     static int x, y;
     (void)i;
-    d->state = wup_touch(&x, &y) ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+    d->state = touch_on && wup_touch(&x, &y) ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
     d->point.x = x; d->point.y = y;
 }
 /* does the focused object want the four directions itself? */
@@ -184,4 +187,62 @@ void wup_round_icon(lv_obj_t *im) {                /* (apps' API: the mask; the 
         mask.data = round_alpha(); mask.data_size = WUP_ICON * WUP_ICON;
     }
     lv_obj_set_style_bitmap_mask_src(im, &mask, 0);
+}
+
+/* wup_lvgl_load: a screen in place of the one showing. Going on or back, its content (the part between the bars)
+   fades in over the empty page while it slides in a little from the side it comes from; the bars are there at once.
+   (Only the content is drawn again each frame: a crossfade of whole screens draws both, too slow for smooth steps.)
+   Without a content part the whole screen fades in over the old one (drawn under it: LVGL's prev_scr). The new
+   screen has the input at once; the old one is deleted after, never inside an event (a widget's may be running). */
+static lv_obj_t *fading, *fading_old;
+static void fade_step(void *o, int32_t v) {
+    lv_obj_set_style_opa(o, (lv_opa_t)(v < 0 ? 0 : v > 255 ? 255 : v), 0);
+}
+static void slide_step(void *o, int32_t v) { lv_obj_set_style_translate_x(o, v, 0); }
+static void fade_done(lv_anim_t *a) {
+    (void)a;
+    lv_display_t *d = lv_display_get_default();
+    if (fading) { lv_obj_remove_local_style_prop(fading, LV_STYLE_OPA, 0); lv_obj_set_style_translate_x(fading, 0, 0); lv_obj_invalidate(fading); }
+    if (fading_old) { if (d->prev_scr == fading_old) d->prev_scr = NULL; lv_obj_delete_async(fading_old); }
+    fading = fading_old = NULL;
+}
+static void fade_finish(void) {                       /* a transition still running: finished at once */
+    if (fading) { lv_anim_delete(fading, fade_step); lv_anim_delete(fading, slide_step); }
+    if (fading || fading_old) fade_done(NULL);
+}
+void wup_lvgl_load(lv_obj_t *scr, lv_obj_t *slide, int dir) {
+    lv_display_t *d = lv_display_get_default();
+    fade_finish();
+    lv_obj_set_scrollbar_mode(scr, LV_SCROLLBAR_MODE_OFF);   /* (a screen never scrolls as a whole: content sliding in
+                                                                 past its edge showed a scrollbar along the bottom) */
+    lv_obj_t *old = lv_screen_active();
+    lv_screen_load(scr);                               /* (at once, nothing deleted: the input is the new screen's) */
+    if (!old || old == scr) return;
+    if (!dir || slide) lv_obj_delete_async(old);
+    if (!dir) return;
+    lv_anim_t a; lv_anim_init(&a);
+    if (slide) {
+        fading = slide;
+        int x = dir == 2 ? 0 : dir > 0 ? 40 : -40;    /* (2: in place, fading only) */
+        lv_obj_set_style_opa(slide, LV_OPA_TRANSP, 0); lv_obj_set_style_translate_x(slide, x, 0);
+        lv_anim_set_var(&a, slide); lv_anim_set_exec_cb(&a, slide_step); lv_anim_set_values(&a, x, 0);
+        lv_anim_set_duration(&a, 240); lv_anim_set_path_cb(&a, lv_anim_path_ease_out); lv_anim_start(&a);
+    } else {
+        fading = scr; fading_old = old; d->prev_scr = old;
+        lv_obj_set_style_opa(scr, LV_OPA_TRANSP, 0);
+    }
+    lv_anim_init(&a); lv_anim_set_var(&a, fading); lv_anim_set_exec_cb(&a, fade_step);
+    lv_anim_set_values(&a, 0, 255); lv_anim_set_duration(&a, slide ? 220 : 200); lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
+    lv_anim_set_completed_cb(&a, fade_done); lv_anim_start(&a);
+}
+
+/* wup_lvgl_row: a list row (lv_list_add_button) selected or pressed: a rounded pill a little wider than the row (the
+   theme's was square and reached the screen's edges), no separator line through it */
+void wup_lvgl_row(lv_obj_t *b) {
+    static const lv_style_selector_t on[] = { LV_STATE_FOCUS_KEY, LV_STATE_FOCUSED, LV_STATE_PRESSED };
+    for (unsigned i = 0; i < sizeof on / sizeof on[0]; i++) {
+        lv_obj_set_style_radius(b, 12, on[i]);
+        lv_obj_set_style_transform_width(b, 8, on[i]);
+        lv_obj_set_style_border_width(b, 0, on[i]);
+    }
 }
