@@ -62,7 +62,7 @@ jobs:
           done
 
       - name: Installer payload
-        run: cd menu && python3 tools/mkinstaller.py ../installer/payload/payload.bin
+        run: mkdir -p installer/payload && cd menu && python3 tools/mkinstaller.py ../installer/payload/payload.bin
 
       - name: devkitPro
         run: |
