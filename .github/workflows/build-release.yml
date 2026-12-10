@@ -1,0 +1,128 @@
+# Build everything the fork ships and publish it as a GitHub Release:
+#   - the Wii U installer (.wuhb, .rpx, .elf — devkitPro wut toolchain)
+#   - the Software Update archive (wup-homebrew-update.zip: kernel + menu slots)
+#   - the pad apps (.wup: Homebrew Menu, Streamer, examples, diagnostics)
+#   - the kernel (kernel.elf / kernel.bin)
+#
+# On every push to feature/netfs-v2 (and on workflow_dispatch) the artifacts go to the rolling
+# prerelease "nightly" (deleted and recreated each run, so it never piles up). A push of a v* tag
+# creates a normal release instead — marked latest, which is what Settings > System > Software
+# Update reads (RELEASES_URL = releases/latest on this repository).
+name: Build & Release
+on:
+  push:
+    branches: [feature/netfs-v2]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write          # the release
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Python packages
+        run: python -m pip install --quiet pillow meson ninja
+
+      - name: LLVM 19
+        run: wget -qO- https://apt.llvm.org/llvm.sh | sudo bash -s 19
+
+      - name: Toolchain on PATH
+        run: |
+          echo "/usr/lib/llvm-19/bin" >> "$GITHUB_PATH"
+          echo "LLVM_BIN=/usr/lib/llvm-19/bin" >> "$GITHUB_ENV"
+
+      - name: Fetch libwup dependencies
+        run: python3 libwup/tools/deps.py
+
+      - name: Kernel
+        run: make -C kernel
+
+      - name: Homebrew Menu (Streamer embedded)
+        run: cd menu && python3 ../libwup/tools/wupbuild.py app
+
+      - name: Pad apps
+        run: |
+          set -e
+          cd libwup
+          for a in examples/hello examples/netfs_browse examples/nfc examples/flash_backup; do
+            python3 tools/wupbuild.py "$a"
+          done
+          cd ../menu
+          for a in apps/diag_flash apps/diag_screen; do
+            python3 ../libwup/tools/wupbuild.py "$a"
+          done
+
+      - name: Installer payload
+        run: cd menu && python3 tools/mkinstaller.py ../installer/payload/payload.bin
+
+      - name: devkitPro
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq wget xz-utils
+          if [ ! -d /opt/devkitpro ]; then
+            wget -q https://devkitpro.org/install-devkitpro-pacman -O /tmp/install-devkitpro-pacman
+            sudo bash /tmp/install-devkitpro-pacman
+          fi
+          DKP=$(find /opt/devkitpro -name dkp-pacman -o -name pacman -type f 2>/dev/null | grep -v proc | head -1)
+          [ -n "$DKP" ] || { echo "dkp-pacman not found"; find /opt/devkitpro -name "*pacman*" | head; exit 1; }
+          echo "DKP=$DKP" >> "$GITHUB_ENV"
+          sudo "$DKP" -S --noconfirm --needed \
+            devkitppc devkitarm tools wut libmocha \
+            sdl2 sdl2_ttf sdl2_gfx freetype harfbuzz libpng bzip2 zlib
+
+      - name: Toolchain paths (devkitPro)
+        run: |
+          for d in devkitPPC devkitARM tools; do
+            [ -d "/opt/devkitpro/$d/bin" ] && echo "/opt/devkitpro/$d/bin" >> "$GITHUB_PATH"
+          done
+
+      - name: Installer (.wuhb, .rpx, .elf)
+        run: make -C installer DEVKITPRO=/opt/devkitpro -j"$(nproc)"
+
+      - name: Update archive
+        run: cd menu && python3 tools/mkrelease.py
+
+      - name: Tests
+        run: |
+          cd tools/netfs-server
+          python3 test_server.py
+          python3 test_client_proto.py
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          FILES="installer/homebrew_menu_installer.wuhb
+          installer/homebrew_menu_installer.rpx
+          installer/homebrew_menu_installer.elf
+          menu/build/wup-homebrew-update.zip
+          menu/build/apps/homebrew_menu.wup
+          menu/build/stream/stream.wup
+          kernel/build/kernel.elf
+          kernel/build/kernel.bin"
+          FILES="$FILES $(find . -path '*/build/apps/*.wup' | sort | tr '\n' ' ')"
+          FILES=$(echo $FILES | tr ' ' '\n' | sort -u | tr '\n' ' ')
+          for f in $FILES; do [ -f "$f" ] || { echo "missing: $f"; exit 1; }; done
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"
+            gh release create "$TAG" --repo "${{ github.repository }}" \
+              --title "wup-homebrew $TAG" --notes "Automated build of $TAG." \
+              --target "${{ github.sha }}" $FILES
+          else
+            gh release delete nightly --repo "${{ github.repository }}" --yes --cleanup-tag 2>/dev/null || true
+            gh release create nightly --repo "${{ github.repository }}" --prerelease \
+              --title "Nightly $(date -u +%Y-%m-%d)" \
+              --notes "Automated build of ${{ github.sha }} on ${{ github.ref_name }}." \
+              --target "${{ github.sha }}" $FILES
+          fi
