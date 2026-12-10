@@ -107,7 +107,7 @@ jobs:
           menu/build/stream/stream.wup
           kernel/build/kernel.elf
           kernel/build/kernel.bin"
-          FILES="$FILES $(find . -path '*/build/apps/*.wup' | sort | tr '\n' ' ')"
+          FILES="$FILES $(find . -path '*/build/apps/*.wup' | sed 's|^\./||' | sort | tr '\n' ' ')"
           FILES=$(echo $FILES | tr ' ' '\n' | sort -u | tr '\n' ' ')
           for f in $FILES; do [ -f "$f" ] || { echo "missing: $f"; exit 1; }; done
           if [ "${{ github.ref_type }}" = "tag" ]; then
