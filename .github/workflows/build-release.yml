@@ -64,18 +64,20 @@ jobs:
       - name: Installer payload
         run: mkdir -p installer/payload && cd menu && python3 tools/mkinstaller.py ../installer/payload/payload.bin
 
-      - name: devkitPro
+      - name: devkitPro pacman
         run: |
           set -e
+          sudo mkdir -p /usr/share/keyring/
+          sudo wget -q -U "dkp apt" -O /usr/share/keyring/devkitpro-pub.gpg https://apt.devkitpro.org/devkitpro-pub.gpg
+          echo "deb [signed-by=/usr/share/keyring/devkitpro-pub.gpg] https://apt.devkitpro.org stable main" | sudo tee /etc/apt/sources.list.d/devkitpro.list
           sudo apt-get update -qq
-          sudo apt-get install -y -qq wget xz-utils
-          if [ ! -d /opt/devkitpro ]; then
-            wget -q https://devkitpro.org/install-devkitpro-pacman -O /tmp/install-devkitpro-pacman
-            sudo bash /tmp/install-devkitpro-pacman
-          fi
-          DKP=$(find /opt/devkitpro -name dkp-pacman -o -name pacman -type f 2>/dev/null | grep -v proc | head -1)
-          [ -n "$DKP" ] || { echo "dkp-pacman not found"; find /opt/devkitpro -name "*pacman*" | head; exit 1; }
-          echo "DKP=$DKP" >> "$GITHUB_ENV"
+          sudo apt-get install -y -qq devkitpro-pacman
+
+      - name: devkitPro packages
+        run: |
+          set -e
+          DKP=$(command -v dkp-pacman || find /opt/devkitpro -name dkp-pacman -type f | head -1)
+          [ -n "$DKP" ] || { echo "dkp-pacman not found"; exit 1; }
           sudo "$DKP" -S --noconfirm --needed \
             devkitppc devkitarm tools wut libmocha \
             sdl2 sdl2_ttf sdl2_gfx freetype harfbuzz libpng bzip2 zlib
