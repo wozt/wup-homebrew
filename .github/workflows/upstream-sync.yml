@@ -1,0 +1,87 @@
+# Watches ravensclawx/wup-homebrew's latest release and merges its tag into main.
+#
+# - Up to date (the tag in .github/upstream-version is still the latest release): nothing happens.
+# - New upstream release, merge is clean: merged, version bumped to v<upstream>-netfs.<N+1>,
+#   tagged and pushed — the Build & Release workflow then publishes the release automatically.
+# - Merge conflicts: aborted, nothing pushed, the run fails and an issue is opened (once).
+name: Upstream Sync
+on:
+  schedule:
+    - cron: '17 5 * * *'        # daily
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Latest upstream release
+        id: up
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag=$(gh api repos/ravensclawx/wup-homebrew/releases/latest --jq .tag_name)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Upstream latest release: $tag"
+
+      - name: Already merged?
+        id: chk
+        run: |
+          last=$(cat .github/upstream-version 2>/dev/null || echo none)
+          echo "last=$last"
+          [ "$last" = "${{ steps.up.outputs.tag }}" ] && echo "same=true" >> "$GITHUB_OUTPUT" || echo "same=false" >> "$GITHUB_OUTPUT"
+
+      - name: Merge upstream tag
+        if: steps.chk.outputs.same == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/ravensclawx/wup-homebrew.git 2>/dev/null || true
+          tag="${{ steps.up.outputs.tag }}"
+          # blobless fetch: commits and trees, file contents only for what the merge touches
+          git fetch --filter=blob:none upstream "+refs/tags/$tag:refs/tags/upstream-$tag"
+          if ! git merge --no-edit "refs/tags/upstream-$tag"; then
+            git merge --abort
+            {
+              echo "### Upstream merge conflict"
+              echo
+              echo "Merging Raven's \`$tag\` into \`main\` conflicted and was aborted."
+              echo "Resolve it by hand: \`git fetch upstream tag $tag && git merge $tag\` on main,"
+              echo "resolve, push — then update \`.github/upstream-version\` to \`$tag\`."
+            } >> "$GITHUB_STEP_SUMMARY"
+            open=$(gh issue list --repo "${{ github.repository }}" --search "Upstream merge conflict in:title" --state open --json number --jq 'length')
+            [ "$open" = "0" ] && gh issue create --repo "${{ github.repository }}" \
+              --title "Upstream merge conflict" \
+              --body "Merging Raven's \`$tag\` into main conflicted (see the failed Upstream Sync run). Resolve by hand and update .github/upstream-version." || true
+            exit 1
+          fi
+
+      - name: Bump version, tag, push
+        if: steps.chk.outputs.same == 'false'
+        run: |
+          set -e
+          up="${{ steps.up.outputs.tag }}"
+          base="${up#v}"
+          git fetch --tags origin
+          # next fork revision for this upstream version: highest v<base>-netfs.N, or 1
+          n=$(git tag -l "v${base}-netfs.*" | sed 's/.*-netfs\.//' | sort -n | tail -1)
+          n=$(( ${n:-0} + 1 ))
+          ver="${base}-netfs.${n}"
+          sed -i "s/^version = .*/version = ${ver}/; s/MENU_VERSION=\"[^\"]*\"/MENU_VERSION=\"${ver}\"/" menu/app/app.cfg
+          echo "$up" > .github/upstream-version
+          git add menu/app/app.cfg .github/upstream-version
+          git commit -m "[NETFS-V2] Merge Raven upstream $up (auto-synced)"
+          git tag "v${ver}"
+          git push origin main "v${ver}"
+          echo "Released v${ver} (upstream $up)" >> "$GITHUB_STEP_SUMMARY"
