@@ -4,14 +4,14 @@
 #   - the pad apps (.wup: Homebrew Menu, Streamer, examples, diagnostics)
 #   - the kernel (kernel.elf / kernel.bin)
 #
-# On every push to feature/netfs-v2 (and on workflow_dispatch) the artifacts go to the rolling
+# On every push to main (and on workflow_dispatch) the artifacts go to the rolling
 # prerelease "nightly" (deleted and recreated each run, so it never piles up). A push of a v* tag
 # creates a normal release instead — marked latest, which is what Settings > System > Software
 # Update reads (RELEASES_URL = releases/latest on this repository).
 name: Build & Release
 on:
   push:
-    branches: [feature/netfs-v2]
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
 
