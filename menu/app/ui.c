@@ -319,16 +319,18 @@ static void apply_theme(void) {
 
 /* ---- a keyboard: a Wi-Fi password, a hidden network's name, the file sharing password */
 static char kb_title[64], kb_text[160];
-static const char *kb_hint = "Password"; static int kb_min = 8, kb_max = 63, kb_or_empty;
+static const char *kb_hint = "Password"; static int kb_min = 8, kb_max = 63, kb_or_empty, kb_numeric;
 static void (*kb_done)(void);
+static void kb_submit(lv_obj_t *ta) {              /* the text is long enough: it is the answer */
+    const char *t = lv_textarea_get_text(ta);
+    if ((int)strlen(t) < kb_min && !(kb_or_empty && !t[0])) return;   /* (a WPA2 password: 8 or more) */
+    strncpy(kb_text, t, sizeof kb_text - 1); kb_text[sizeof kb_text - 1] = 0;
+    defer(kb_done);
+}
 static void kb_event(lv_event_t *e) {
     lv_obj_t *ta = lv_event_get_user_data(e);
-    if (lv_event_get_code(e) == LV_EVENT_READY) {
-        const char *t = lv_textarea_get_text(ta);
-        if ((int)strlen(t) < kb_min && !(kb_or_empty && !t[0])) return;   /* (a WPA2 password: 8 or more) */
-        strncpy(kb_text, t, sizeof kb_text - 1); kb_text[sizeof kb_text - 1] = 0;
-        defer(kb_done);
-    } else if (!lv_event_get_param(e)) defer(pop); /* the keyboard's own "put away" key. (B, which LVGL also reports as a
+    if (lv_event_get_code(e) == LV_EVENT_READY) kb_submit(ta);
+    else if (!lv_event_get_param(e)) defer(pop); /* the keyboard's own "put away" key. (B, which LVGL also reports as a
                                                       cancel, is kb_buttons': it deletes, or with nothing typed goes back) */
 }
 /* The GamePad's buttons type too, as on other consoles' keyboards: B deletes (with nothing typed: back), Y a space, X
@@ -362,10 +364,10 @@ static void kb_buttons(unsigned pressed, unsigned *left) {   /* the buttons that
     *left = pressed & ~(WUP_B | WUP_Y | WUP_X | WUP_MINUS | WUP_PLUS | WUP_L | WUP_R);
     if (pressed & (WUP_B | WUP_Y | WUP_X | WUP_MINUS | WUP_PLUS | WUP_L | WUP_R)) sound_click();
     if (pressed & WUP_B) { if (lv_textarea_get_text(ta)[0]) lv_textarea_delete_char(ta); else *left |= WUP_B; }   /* (nothing typed: back) */
-    if (pressed & WUP_Y) lv_textarea_add_char(ta, ' ');
+    if (!kb_numeric && pressed & WUP_Y) lv_textarea_add_char(ta, ' ');
     if (pressed & WUP_L) lv_textarea_cursor_left(ta);
     if (pressed & WUP_R) lv_textarea_cursor_right(ta);
-    if (pressed & (WUP_X | WUP_MINUS)) {
+    if (!kb_numeric && pressed & (WUP_X | WUP_MINUS)) {
         lv_keyboard_mode_t m = lv_keyboard_get_mode(kb), to;
         if (pressed & WUP_X) to = m == LV_KEYBOARD_MODE_TEXT_LOWER ? LV_KEYBOARD_MODE_TEXT_UPPER : LV_KEYBOARD_MODE_TEXT_LOWER;
         else to = m == LV_KEYBOARD_MODE_SPECIAL ? LV_KEYBOARD_MODE_TEXT_LOWER : LV_KEYBOARD_MODE_SPECIAL;
@@ -373,7 +375,7 @@ static void kb_buttons(unsigned pressed, unsigned *left) {   /* the buttons that
         lv_keyboard_set_mode(kb, to);
         lv_buttonmatrix_set_selected_button(kb, sel == LV_BUTTONMATRIX_BUTTON_NONE ? 0 : sel);     /* (the selection stays where it was) */
     }
-    if (pressed & WUP_PLUS) lv_obj_send_event(kb, LV_EVENT_READY, NULL);
+    if (pressed & WUP_PLUS) { if (kb_numeric) kb_submit(ta); else lv_obj_send_event(kb, LV_EVENT_READY, NULL); }
 }
 static void kb_key(lv_event_t *e) {                 /* a click for every move (held: every repeat) and key typed */
     uint32_t k = lv_event_get_key(e);
@@ -388,10 +390,29 @@ static void kb_press(lv_event_t *e) {               /* the stylus: a click for e
 }
 static void kb_insert(lv_event_t *e) { (void)e; kb_typed = 1; }
 static void kb_unshift(void) {                      /* capitals are for one character: then small letters again */
-    if (lv_keyboard_get_mode(kb_obj) != LV_KEYBOARD_MODE_TEXT_UPPER) return;
+    if (kb_numeric || lv_keyboard_get_mode(kb_obj) != LV_KEYBOARD_MODE_TEXT_UPPER) return;
     uint32_t sel = lv_buttonmatrix_get_selected_button(kb_obj);
     lv_keyboard_set_mode(kb_obj, LV_KEYBOARD_MODE_TEXT_LOWER);
     if (sel != LV_BUTTONMATRIX_BUTTON_NONE) lv_buttonmatrix_set_selected_button(kb_obj, sel);   /* (the selection stays where it was) */
+}
+/* the number pad: for an IP or a port, digits and the dot are all a server address ever needs */
+static const char *kb_pad_map[] = {
+    "1", "2", "3", LV_SYMBOL_BACKSPACE, "\n",
+    "4", "5", "6", ".", "\n",
+    "7", "8", "9", " ", "\n",
+    "0", ".", LV_SYMBOL_OK, " " };
+static const lv_buttonmatrix_ctrl_t kb_pad_ctrl[] = {
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, LV_BUTTONMATRIX_CTRL_DISABLED,
+    0, 0, 0, LV_BUTTONMATRIX_CTRL_DISABLED };
+static void kb_pad(lv_event_t *e) {
+    lv_obj_t *pad = lv_event_get_target(e), *ta = lv_event_get_user_data(e);
+    uint32_t b = lv_buttonmatrix_get_selected_button(pad);
+    if (b == LV_BUTTONMATRIX_BUTTON_NONE) return;
+    const char *key = lv_buttonmatrix_get_button_text(pad, b);
+    if (!key || !key[0] || key[0] == ' ') return;
+    if (!strcmp(key, LV_SYMBOL_BACKSPACE)) { if (lv_textarea_get_text(ta)[0]) lv_textarea_delete_char(ta); return; }
+    if (!strcmp(key, LV_SYMBOL_OK)) { kb_submit(ta); return; }
+    lv_textarea_add_char(ta, key[0]);
 }
 static void kb_screen(lv_obj_t *scr) {
     kb_tapped = kb_typed = 0;
@@ -401,10 +422,17 @@ static void kb_screen(lv_obj_t *scr) {
     lv_textarea_set_one_line(ta, true); lv_textarea_set_max_length(ta, (uint32_t)kb_max); lv_textarea_set_placeholder_text(ta, kb_hint);
     lv_obj_set_width(ta, 790); lv_obj_align(ta, LV_ALIGN_TOP_MID, 0, 60);
     lv_group_remove_obj(ta);
-    lv_obj_t *kb = kb_obj = lv_keyboard_create(scr);
+    lv_obj_t *kb = kb_obj = kb_numeric ? lv_buttonmatrix_create(scr) : lv_keyboard_create(scr);
     lv_obj_set_size(kb, LV_PCT(100), 330);
-    lv_keyboard_set_textarea(kb, ta);
-    lv_obj_add_event_cb(kb, kb_event, LV_EVENT_READY, ta); lv_obj_add_event_cb(kb, kb_event, LV_EVENT_CANCEL, ta);
+    if (kb_numeric) {
+        lv_buttonmatrix_set_map(kb, kb_pad_map);
+        lv_buttonmatrix_set_ctrl_map(kb, kb_pad_ctrl);
+        lv_obj_align(kb, LV_ALIGN_BOTTOM_MID, 0, 0);
+        lv_obj_add_event_cb(kb, kb_pad, LV_EVENT_VALUE_CHANGED, ta);
+    } else {
+        lv_keyboard_set_textarea(kb, ta);
+        lv_obj_add_event_cb(kb, kb_event, LV_EVENT_READY, ta); lv_obj_add_event_cb(kb, kb_event, LV_EVENT_CANCEL, ta);
+    }
     lv_obj_set_style_outline_width(kb, 0, LV_STATE_FOCUS_KEY); lv_obj_set_style_border_width(kb, 0, LV_STATE_FOCUS_KEY);   /* (no focus line: it is all there is) */
     lv_obj_set_style_outline_width(kb, 0, LV_STATE_FOCUSED); lv_obj_set_style_border_width(kb, 0, 0);
     lv_obj_add_flag(kb, LV_OBJ_FLAG_SEND_DRAW_TASK_EVENTS); lv_obj_add_event_cb(kb, kb_draw, LV_EVENT_DRAW_TASK_ADDED, NULL);
@@ -421,13 +449,19 @@ static void kb_screen(lv_obj_t *scr) {
         lv_obj_set_style_border_color(ta, lv_palette_main(LV_PALETTE_BLUE), c); lv_obj_set_style_border_opa(ta, LV_OPA_COVER, c);
         lv_obj_set_style_anim_duration(ta, 530, c);        /* (on, off: about a second) */
     }
-    lv_buttonmatrix_set_selected_button(kb, 1); lv_obj_add_state(kb, LV_STATE_FOCUS_KEY);   /* a key is selected from the start (the
+    lv_buttonmatrix_set_selected_button(kb, kb_numeric ? 0 : 1); lv_obj_add_state(kb, LV_STATE_FOCUS_KEY);   /* a key is selected from the start (the
                                                        keyboard only does that itself when a button press brought it up) */
 }
-static void ask_text(const char *title, const char *hint, int min, int max, int or_empty, void (*done)(void)) {
+static void ask_text_mode(const char *title, const char *hint, int min, int max, int or_empty, int numeric, void (*done)(void)) {
     snprintf(kb_title, sizeof kb_title, "%s", title); kb_done = done; memset(kb_text, 0, sizeof kb_text);
-    kb_hint = hint; kb_min = min; kb_max = max; kb_or_empty = or_empty;
+    kb_hint = hint; kb_min = min; kb_max = max; kb_or_empty = or_empty; kb_numeric = numeric;
     if (stack[depth] == kb_screen) show(); else push(kb_screen);     /* (a second question: the keyboard again, empty) */
+}
+static void ask_text(const char *title, const char *hint, int min, int max, int or_empty, void (*done)(void)) {
+    ask_text_mode(title, hint, min, max, or_empty, 0, done);
+}
+static void ask_num(const char *title, const char *hint, int min, int max, void (*done)(void)) {
+    ask_text_mode(title, hint, min, max, 0, 1, done);
 }
 void ui_ask_text(const char *title, const char *hint, int min, int max, void (*done)(void)) { ask_text(title, hint, min, max, 0, done); }
 const char *ui_text(void) { return kb_text; }
@@ -760,21 +794,21 @@ static void on_nfs_on(lv_event_t *e) { (void)e; netfs_cfg_t *c = menu_netfs(); c
 static void nfs_ip_done(void) {
     netfs_cfg_t *c = menu_netfs();
     if (!ip_ok(kb_text)) { wup_alert("Not an IP Address", "Like 192.168.1.10", "OK", NULL, NULL, 0); return; }
-    snprintf(c->ip, sizeof c->ip, "%s", kb_text); nfs_save_show();
+    snprintf(c->ip, sizeof c->ip, "%s", kb_text); menu_netfs_save(); pop();
 }
-static void on_nfs_ip(lv_event_t *e) { (void)e; ask_text("Server Address", "192.168.1.10", 7, 15, 0, nfs_ip_done); }
+static void on_nfs_ip(lv_event_t *e) { (void)e; ask_num("Server Address", "192.168.1.10", 7, 15, nfs_ip_done); }
 static void nfs_port_done(void) {
     netfs_cfg_t *c = menu_netfs();
     char *end = 0; long p = kb_text[0] ? strtol(kb_text, &end, 10) : 0;
     if (!end || *end || p < 1 || p > 65535) { wup_alert("Not a Port", "A number from 1 to 65535", "OK", NULL, NULL, 0); return; }
-    c->port = (uint16_t)p; nfs_save_show();
+    c->port = (uint16_t)p; menu_netfs_save(); pop();
 }
-static void on_nfs_port(lv_event_t *e) { (void)e; ask_text("Server Port", "8734", 1, 5, 0, nfs_port_done); }
+static void on_nfs_port(lv_event_t *e) { (void)e; ask_num("Server Port", "8734", 1, 5, nfs_port_done); }
 static void nfs_token_done(void) {
     netfs_cfg_t *c = menu_netfs();
     int n = (int)strlen(kb_text);
     if (n > NETFS_TOKEN_LEN) n = NETFS_TOKEN_LEN;
-    memcpy(c->token, kb_text, (size_t)n); c->token_len = (uint8_t)n; c->token[n] = 0; nfs_save_show();
+    memcpy(c->token, kb_text, (size_t)n); c->token_len = (uint8_t)n; c->token[n] = 0; menu_netfs_save(); pop();
 }
 static void on_nfs_token(lv_event_t *e) { (void)e; ask_text("Access Token", "Empty for none", 0, NETFS_TOKEN_LEN, 1, nfs_token_done); }
 static void on_nfs_cache(lv_event_t *e) {
