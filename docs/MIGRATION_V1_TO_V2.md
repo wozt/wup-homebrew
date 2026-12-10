@@ -77,7 +77,7 @@ about 380 KiB of flash wasted; erase it only if you want the space back.
 ## Updating the fork later
 
 Software Update on the pad checks **this fork's** GitHub Releases
-(`wozt/wup-homebrew`, `menu/common/release.h`), never Raven's — an
+(`wozt/wup-homebrew-with-netfs`, `menu/common/release.h`), never Raven's — an
 upstream release would flash a menu without Network Storage. Fork releases
 are tagged `v2.0.1-netfs.N` and ship `wup-homebrew-update.zip` built by
 `python3 menu/tools/mkrelease.py`.
@@ -162,4 +162,4 @@ NetFS-specific decisions:
 - **libwup `LIB`**: `ir.c` (upstream) and `netfs.c` (fork) both in.
 - Fork files moved with the tree: `menu/app/netshare.c/.h`,
   `tools/netfs-server/`, `menu/apps/diag_*` kept under `menu/apps/`.
-- `RELEASES_URL` stays the fork's (`wozt/wup-homebrew`).
+- `RELEASES_URL` stays the fork's (`wozt/wup-homebrew-with-netfs`).
